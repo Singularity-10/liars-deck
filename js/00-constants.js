@@ -8,7 +8,7 @@
  */
 
 // 游戏版本号：发版.py 自动注入（与 index.html title 同步替换；唯一事实源 = VERSION.txt）
-const GAME_VERSION = 'v145';
+const GAME_VERSION = 'v146';
 
 // ── AI 配置 ───────────────────────────────────────────────────────────
 // AI 元信息绑定：以 AI_META 为单一事实源——名字/人格/纹章在此一次性绑死
@@ -55,31 +55,15 @@ function fmtTarget(t) {
 }
 
 const GAME_RULES = [
-  {
-    icon: 'Joker',
-    title: '核心规则',
-    desc: '轮流出牌，声称全是目标牌面（A/K/Q）。真话谎话随你——J 可冒充任何牌面。'
-  },
-  {
-    icon: 'Cylinder',
-    title: '质疑与轮盘',
-    desc: '下家可质疑：撒谎者上轮盘，冤枉好人自己上轮盘。中弹概率越滚越高，出局即淘汰。'
-  },
-  {
-    icon: 'Sparkles',
-    title: '特殊牌',
-    desc: '天使护谎免罚；恶魔反噬，让冤枉你的质疑者连开两枪。'
-  },
-  {
-    icon: 'Users',
-    title: '角色与事件',
-    desc: '开局随机角色、随机事件搅局——首遇时局内会教你。活到最后即胜。'
-  },
-  {
-    icon: 'Dices',
-    title: '大话骰（第二玩法）',
-    desc: '开局选模式可切换。每人 5 骰偷看，轮番叫「N 个 X」：下家须加码（数量+或同量点数+）或叫开。开盅全场验点——叫点成立则叫开者输，否则叫点者输。输家同样上命运转盘，活到最后即胜。'
-  },
+  { game: 'cards', icon: 'Joker', title: '核心规则', desc: '轮流出牌，声称全是目标牌面（A/K/Q）。真话谎话随你——J 可冒充任何牌面。' },
+  { game: 'cards', icon: 'Cylinder', title: '质疑与轮盘', desc: '下家可质疑：撒谎者上轮盘，冤枉好人自己上轮盘。中弹概率越滚越高，出局即淘汰。' },
+  { game: 'cards', icon: 'Sparkles', title: '特殊牌', desc: '天使护谎免罚；恶魔反噬，让冤枉你的质疑者连开两枪。' },
+  { game: 'cards', icon: 'Users', title: '角色与事件', desc: '开局随机角色、随机事件搅局——首遇时局内会教你。活到最后即胜。' },
+  // v146：大话骰规则介绍 1 卡扩 4 卡（对齐牌局结构；规则口径逐条取自 21-dice.js）
+  { game: 'dice', icon: 'Dices', title: '骰盅与偷看', desc: '开局每人 5 枚骰子，摇盅后只有自己能偷看。场上骰子总数 = 存活人数 × 5，你看到的只是冰山一角。' },
+  { game: 'dice', icon: 'Swords', title: '叫点与加码', desc: '轮番叫「N 个 X 点」。下家必须加码：要么数量往上抬，要么数量不变、点数往上升——越叫越大的局，谁在虚张声势？' },
+  { game: 'dice', icon: 'Eye', title: '开盅验点', desc: '不跟了就叫「开」：全场开盅数 X 点。叫点成立，叫开的人输；场上凑不够，吹牛的人输。' },
+  { game: 'dice', icon: 'Skull', title: '命运转盘', desc: '输家上命运转盘——和牌局同一个转盘，弹巢越滚越满，中弹即出局。活到最后即胜。' },
 ];
 const GAME_RULES_DETAIL = [
   {

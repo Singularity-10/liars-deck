@@ -317,9 +317,9 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
         h('span', { style: { transform: rules ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.25s' } }, '▼'),
       ),
       rulesR && h('div', { className: 'panel animate-slide-up' + (rulesClosing ? ' panel-exit' : ''), style: { marginTop: 12, padding: 20, background: 'var(--c-panel-strong)' } },
-        GAME_RULES.filter(function (r0) { // v115/v143：规则随玩法语境过滤（v143 起 setupView 恒 'setup'，改由 playMode 驱动）
+        GAME_RULES.filter(function (r0) { // v115/v143/v146：规则随玩法语境过滤（v146 起按 game 字段——骰局扩为 4 卡）
           if (!setupView) return true;
-          return playMode === 'dice' ? r0.icon === 'Dices' : r0.icon !== 'Dices';
+          return playMode === 'dice' ? r0.game === 'dice' : r0.game !== 'dice';
         }).map(function (r0, i, arr) { var r = Object.assign({}, r0, (I18N[getLang()].rules[r0.icon] || r0));
           return h('div', {
             key: i,
