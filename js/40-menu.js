@@ -571,7 +571,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
     ),
     // v120：设置屏遮罩半透明（去 blur）——背景 3D 场景可透出
     settingsR && h('div', { className: 'overlay' + (settingsClosing ? ' overlay-exit' : ''), style: { background: 'rgba(0,0,0,0.28)', backdropFilter: 'none' }, onClick: function (e) { if (e.target === e.currentTarget) setSettings(false); } },
-      h('div', { className: 'panel animate-slide-up' + (settingsClosing ? ' panel-exit' : ''), style: { width: '90%', maxWidth: 380, maxHeight: '80vh', overflow: 'auto', padding: 24, background: 'linear-gradient(rgba(43,31,26,0.62), rgba(43,31,26,0.62)), var(--tex-leather, none)', backgroundSize: 'auto, 300px 300px' } }, // v153：半透明+皮革贴图（v120 透背景保留）
+      h('div', { className: 'panel animate-slide-up' + (settingsClosing ? ' panel-exit' : ''), style: { width: '90%', maxWidth: 380, maxHeight: '80vh', overflow: 'auto', padding: 24, background: 'linear-gradient(rgba(43,31,26,0.62), rgba(43,31,26,0.62)), var(--tex-leather, none)', backgroundSize: 'auto, 340px 340px' } }, // v153：半透明+皮革贴图（v120 透背景保留）
         h('h2', { style: { fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 'bold', marginBottom: 20 } }, t('ui.settingsTitle')),
         [
           t('ui.setSkipPenalty').concat([skipPenalty, setSkipPenaltyPref]),
