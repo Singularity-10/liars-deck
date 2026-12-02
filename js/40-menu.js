@@ -316,7 +316,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
         h('span', { style: { fontWeight: 600 } }, t('ui.rules')),
         h('span', { style: { transform: rules ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.25s' } }, '▼'),
       ),
-      rulesR && h('div', { className: 'panel animate-slide-up' + (rulesClosing ? ' panel-exit' : ''), style: { marginTop: 12, padding: 20, background: 'var(--c-panel-strong)' } },
+      rulesR && h('div', { className: 'panel animate-slide-up' + (rulesClosing ? ' panel-exit' : ''), style: { marginTop: 12, padding: 20 } /* v153：皮革贴图走 .panel 类（原内联实底覆盖贴图） */ },
         GAME_RULES.filter(function (r0) { // v115/v143/v146：规则随玩法语境过滤（v146 起按 game 字段——骰局扩为 4 卡）
           if (!setupView) return true;
           return playMode === 'dice' ? r0.game === 'dice' : r0.game !== 'dice';
@@ -571,7 +571,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
     ),
     // v120：设置屏遮罩半透明（去 blur）——背景 3D 场景可透出
     settingsR && h('div', { className: 'overlay' + (settingsClosing ? ' overlay-exit' : ''), style: { background: 'rgba(0,0,0,0.28)', backdropFilter: 'none' }, onClick: function (e) { if (e.target === e.currentTarget) setSettings(false); } },
-      h('div', { className: 'panel animate-slide-up' + (settingsClosing ? ' panel-exit' : ''), style: { width: '90%', maxWidth: 380, maxHeight: '80vh', overflow: 'auto', padding: 24, background: 'rgba(15,8,4,0.62)' } }, // v120：半透明（背景 3D 可透出）
+      h('div', { className: 'panel animate-slide-up' + (settingsClosing ? ' panel-exit' : ''), style: { width: '90%', maxWidth: 380, maxHeight: '80vh', overflow: 'auto', padding: 24, background: 'linear-gradient(rgba(43,31,26,0.62), rgba(43,31,26,0.62)), var(--tex-leather, none)', backgroundSize: 'auto, 300px 300px' } }, // v153：半透明+皮革贴图（v120 透背景保留）
         h('h2', { style: { fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 'bold', marginBottom: 20 } }, t('ui.settingsTitle')),
         [
           t('ui.setSkipPenalty').concat([skipPenalty, setSkipPenaltyPref]),
