@@ -6,12 +6,12 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>骗子牌酒馆 v167 - Liar's Deck</title>
+  <title>骗子牌酒馆 v168 - Liar's Deck</title>
   <meta name="description" content="经典骗子酒馆（Liar's Bar）玩法的中文网页版：出牌可以撒谎，质疑可以吹牌。免安装，手机打开即玩。">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="骗子牌酒馆">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="骗子牌酒馆 v167 - Liar's Deck">
+  <meta property="og:title" content="骗子牌酒馆 v168 - Liar's Deck">
   <meta property="og:description" content="经典骗子酒馆玩法的中文网页版：出牌可以撒谎，质疑可以吹牌。免安装，打开即玩。">
   <meta property="og:url" content="https://singularity-10.github.io/liars-deck/game.html">
   <meta property="og:image" content="https://singularity-10.github.io/liars-deck/og-image.png">
@@ -20,7 +20,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="骗子牌酒馆 · 真话保命，谎话上膛">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="骗子牌酒馆 v167 - Liar's Deck">
+  <meta name="twitter:title" content="骗子牌酒馆 v168 - Liar's Deck">
   <meta name="twitter:image" content="https://singularity-10.github.io/liars-deck/og-image.png">
   <link rel="canonical" href="https://singularity-10.github.io/liars-deck/game.html">
   <link rel="icon" href="https://singularity-10.github.io/liars-deck/favicon.svg" type="image/svg+xml">
@@ -825,17 +825,17 @@
   }
   function height(x,y){
     var w=worley(x,y)[0];                 // 0=细胞边缘沟槽, 大=细胞中心
-    var dome=Math.min(w*6,1);            // 沟槽→细胞隆起
-    var crease=w<0.045?0.80:1;           // 缝隙极细暗线（浅褶皱）
+    var dome=Math.min(w*2.5,1);            // 沟槽→细胞隆起
+    var crease=w<0.05?0.78:1;           // 缝隙极细暗线（浅褶皱）
     return ((0.86+0.14*dome)*0.55 + vnoise(x,y)*0.45)*crease;
   }
   var cv=document.createElement('canvas'); cv.width=cv.height=S;
   var ctx=cv.getContext('2d'), img=ctx.createImageData(S,S), d=img.data;
-  var BR=134, BG=98, BB=64; // 皮革基色
+  var BR=108, BG=76, BB=48; // 与整体深棕色调统一（v168：压暗调暖） // 皮革基色
   for(var y=0;y<S;y++)for(var x=0;x<S;x++){
     var h0=height(x,y);
     var dx=height(x+1,y)-h0, dy=height(x,y+1)-h0;   // 法线（一步采样省算力）
-    var li=1 + (dy-dx)*3.4; // 光向翻转：缝隙上暗下亮=凹感（视觉惯例）                          // 方向光
+    var li=1 + (dy-dx)*2.0; // 光向翻转：缝隙上暗下亮=凹感（视觉惯例）                          // 方向光
     var i3=(y*S+x)*4;
     d[i3]=Math.max(0,Math.min(255,BR*li));
     d[i3+1]=Math.max(0,Math.min(255,BG*li));
