@@ -333,6 +333,45 @@ const Sfx = (() => {
     safe: function () { tone(880, 0.08, 'sine', 0.08); },           // 存活轻响
     win: function () { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.13)); }, // 胜利琶音
     lose: function () { [440, 349, 262].forEach((f, i) => tone(f, 0.3, 'sine', 0.12, i * 0.16)); },           // 失败下行
+    hammer: function () { // v169：击锤后拉——金属"咔哒"两声（低频敲击+轻回响）
+      tone(210, 0.05, 'square', 0.12); tone(120, 0.09, 'triangle', 0.10, 0.06);
+    },
+    diceShake: function () { // v169：摇盅——带通噪声三段沙沙
+      for (let i = 0; i < 3; i++) {
+        const t = ctx.currentTime + i * 0.16;
+        const len = Math.floor(ctx.sampleRate * 0.1);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let j = 0; j < len; j++) d[j] = (Math.random() * 2 - 1) * Math.sin(Math.PI * j / len);
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8;
+        bp.frequency.value = 1500 + i * 300;
+        const g = ctx.createGain(); g.gain.value = 0.16;
+        src.connect(bp); bp.connect(g); g.connect(master); src.start(t);
+      }
+    },
+    diceLand: function () { // v169：落盅——低频闷响
+      tone(130, 0.16, 'sine', 0.22, 0, 60); tone(85, 0.1, 'triangle', 0.14, 0.02);
+    },
+    diceBid: function () { // v169：叫点——木敲两声
+      tone(340, 0.05, 'triangle', 0.10); tone(300, 0.06, 'triangle', 0.09, 0.07);
+    },
+    diceOpen: function () { // v169：开盅提起——噪声上行扫频
+      const t = ctx.currentTime;
+      const len = Math.floor(ctx.sampleRate * 0.22);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (i / len);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
+      bp.frequency.setValueAtTime(500, t);
+      bp.frequency.exponentialRampToValueAtTime(2200, t + 0.22);
+      const g = ctx.createGain(); g.gain.value = 0.14;
+      src.connect(bp); bp.connect(g); g.connect(master); src.start(t);
+    },
+    diceReveal: function () { // v169：骰点揭晓——清脆双音
+      tone(1040, 0.09, 'sine', 0.09); tone(1560, 0.12, 'sine', 0.07, 0.08);
+    },
   };
   function play(name) {
     if (!getEnabled()) return;

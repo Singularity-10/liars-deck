@@ -255,7 +255,7 @@ function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenal
 
   const doBid = () => {
     if (!legal) return;
-    try { Sfx.play('card'); } catch (e) {}
+    try { Sfx.play('diceBid'); } catch (e) {} // v169：叫点音效
     dispatch({ type: 'DICE_BID', pid: myPid, count: bidCount, face: bidFace });
   };
   const doCall = () => {
@@ -464,6 +464,23 @@ function Game() {
       else if (st.phase === 'lost') Sfx.play('lose');
     }
   }, [st]);
+  // 骰局音效：state diff 驱动（v169：摇盅/落盅/叫点/开盅/揭晓/转盘/终局全链）
+  const prevDiceSfxRef = useRef(null);
+  useEffect(() => {
+    const prev = prevDiceSfxRef.current;
+    prevDiceSfxRef.current = dst;
+    if (!prev || prev === dst) return;
+    try {
+      if (!prev.shots && dst.shots && dst.phase === 'bid') { Sfx.play('diceShake'); setTimeout(() => Sfx.play('diceLand'), 550); } // 开局摇盅+落盅
+      if (dst.lastBid !== prev.lastBid && dst.lastBid) Sfx.play('diceBid');       // 叫点（含 AI 落子）
+      if (dst.phase !== prev.phase && dst.phase === 'reveal') { Sfx.play('diceOpen'); setTimeout(() => Sfx.play('diceReveal'), 450); } // 开盅+揭晓
+      if (dst.roulettePending !== prev.roulettePending && dst.roulettePending) Sfx.play(dst.roulettePending.isHit ? 'shot' : 'safe'); // 转盘结果
+      if (dst.phase !== prev.phase) {
+        if (dst.phase === 'won') Sfx.play('win');
+        else if (dst.phase === 'lost') Sfx.play('lose');
+      }
+    } catch (e) {}
+  }, [dst]);
   const connRef = useRef(null);
   const localPlayerIdRef = useRef(null);
   const roomIdRef = useRef(null);

@@ -520,7 +520,7 @@ function RussianRoulette({ playerName, isHit, shotNumber, difficulty, shift = 0,
     }
 
     // 三拍时序：intro 亮弹巢(0.9s) → hammer 击锤后拉(0.55s) → firing 扣扳机 → result
-    t(() => { if (mountedRef.current) setPhase('hammer'); }, 900);
+    t(() => { if (mountedRef.current) { setPhase('hammer'); try { Sfx.play('hammer'); } catch (e) {} } }, 900); // v169：击锤后拉音
     t(() => {
       if (!mountedRef.current) return;
       setPhase('firing');
