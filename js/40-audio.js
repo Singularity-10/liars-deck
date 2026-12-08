@@ -372,6 +372,12 @@ const Sfx = (() => {
     diceReveal: function () { // v169：骰点揭晓——清脆双音
       tone(1040, 0.09, 'sine', 0.09); tone(1560, 0.12, 'sine', 0.07, 0.08);
     },
+    uiClick: function () { // v170：按钮点击——极轻短 tick
+      tone(880, 0.028, 'sine', 0.045);
+    },
+    uiPanel: function () { // v170：面板开合——轻柔上行小滑音
+      tone(520, 0.09, 'sine', 0.06, 0, 760);
+    },
   };
   function play(name) {
     if (!getEnabled()) return;

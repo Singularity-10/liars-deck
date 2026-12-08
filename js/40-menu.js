@@ -189,6 +189,15 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
   const [showAIConfig, setShowAIConfig] = useState(false);
   const [showStats, setShowStats] = useState(false); // P1-2：战绩面板
   const [showHistory, setShowHistory] = useState(false); // v106：版本编年史
+  // v170：UI 反馈音——全局按钮点击委托（音量极轻不喧宾夺主）
+  useEffect(function () {
+    var fn = function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (b) try { Sfx.play('uiClick'); } catch (err) {}
+    };
+    document.addEventListener('click', fn, true);
+    return function () { document.removeEventListener('click', fn, true); };
+  }, []);
   const [aiSpeedTick, setAiSpeedTick] = useState(0); // v108：AI 节奏按钮文案刷新
   const [historyR, historyClosing] = useExitAnim(showHistory, 250);
   const [aiCfgR, aiCfgClosing] = useExitAnim(showAIConfig, 250);
@@ -287,7 +296,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
         h('span', { style: { fontSize: 12, color: user.reputation >= 80 ? 'var(--c-success)' : user.reputation >= 50 ? 'var(--c-accent)' : 'var(--c-danger-bright)', fontWeight: 600 } }, t('ui.reputation') + ' ' + user.reputation),
         h('button', { className: 'btn btn-ghost', style: { padding: '2px 8px', fontSize: 12, color: 'var(--c-text-dim)' }, onClick: onLogout }, t('ui.logout')),
       ),
-      h('button', { 'aria-label': '打开设置', className: 'btn btn-ghost', style: { width: 40, height: 40, borderRadius: '50%', padding: 0 }, onClick: function () { setSettings(function (v) { return !v; }); } }, h(Icon.Settings, { size: 18 })),
+      h('button', { 'aria-label': '打开设置', className: 'btn btn-ghost', style: { width: 40, height: 40, borderRadius: '50%', padding: 0 }, onClick: function () { setSettings(function (v) { return !v; }); try { Sfx.play('uiPanel'); } catch (e) {} } }, h(Icon.Settings, { size: 18 })),
     ),
     h('div', { style: { textAlign: 'center', marginBottom: 40 } },
       h('p', { style: { color: 'var(--c-accent)', fontSize: 14, letterSpacing: '0.3em', textTransform: 'uppercase', marginBottom: 12, fontWeight: 600, opacity: 0, animation: 'enter-subtitle 0.8s ease 0.2s forwards' } }, t('ui.subtitle')),
@@ -296,7 +305,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
         t('ui.titleEn') + '  ·  ',
         // v106：版本号即编年史入口——点击查看重大改动历史对照
         h('span', {
-          onClick: function () { setShowHistory(true); },
+          onClick: function () { setShowHistory(true); try { Sfx.play('uiPanel'); } catch (e) {} },
           style: { cursor: 'pointer', borderBottom: '1px dashed var(--c-text-dim)', padding: '0 2px' },
           title: '查看版本编年史',
         }, GAME_VERSION),
@@ -311,7 +320,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
       h('button', {
         className: 'btn btn-outline',
         style: { width: '100%', justifyContent: 'space-between' },
-        onClick: function () { setRules(function (v) { return !v; }); }
+        onClick: function () { setRules(function (v) { return !v; }); try { Sfx.play('uiPanel'); } catch (e) {} }
       },
         h('span', { style: { fontWeight: 600 } }, t('ui.rules')),
         h('span', { style: { transform: rules ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.25s' } }, '▼'),
