@@ -456,6 +456,7 @@ function Game() {
     if (!prev || prev === st) return;
     if (st.lastClaim !== prev.lastClaim && st.lastClaim) Sfx.play('card');
     if (st.phase !== prev.phase && (st.phase === 'reveal')) Sfx.play('challenge');
+    if (st.phase !== prev.phase && st.phase === 'event') Sfx.play('uiEvent'); // v171：事件卡弹出音
     if (st.rouletteResult !== prev.rouletteResult && st.rouletteResult) {
       Sfx.play(st.rouletteResult === 'dead' ? 'shot' : 'safe');
     }
@@ -796,12 +797,14 @@ function Game() {
           // v106：host 接收侧清洗后再入列/转发（防超长刷屏与不可见字符）
           const msg = { name: sanitizeChatName(data.name), text: sanitizeChatText(data.text), time: Date.now() };
           setChatMsgs(prev => [...prev.slice(-50), msg]);
+          try { Sfx.play('uiChat'); } catch (e) {} // v171：消息到达提示音
           mpRef.current.conns.forEach(ec => {
             if (ec.open) try { ec.send({ type: 'chat', ...msg }); } catch (e) {}
           });
         } else if (data?.type === 'emote') {
           // v110：表情互动——host 校验合法性与发送者存活后入列、调度 AI 反应并广播
           if (!EMOTE_VALID.has(data.emote)) return;
+          try { Sfx.play('uiChat'); } catch (e) {} // v171：表情到达提示音
           { // v135：全桌节流（host 权威）——超频直接丢弃，不广播不气泡
             const now = Date.now();
             if (now - emoteGateRef.current < EMOTE_GLOBAL_MS) return;
@@ -1608,6 +1611,7 @@ function Game() {
     // 此前联机 client 的结算「累计战绩」tab 永远空（host-only 写入），各自存档独立不冲突
     if (mode !== 'multiplayer' || isHost) {
       const newly = unlockAchievements(st);
+      if (newly.length) try { Sfx.play('uiAch'); } catch (e) {} // v171：成就解锁音
       newly.slice(0, 3).forEach(a => toast.success('解锁成就「' + a.name + '」'));
       if (newly.length > 3) toast.info('另解锁 ' + (newly.length - 3) + ' 个成就，主菜单可查看');
     }

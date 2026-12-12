@@ -378,6 +378,15 @@ const Sfx = (() => {
     uiPanel: function () { // v170：面板开合——轻柔上行小滑音
       tone(520, 0.09, 'sine', 0.06, 0, 760);
     },
+    uiEvent: function () { // v171：事件卡弹出——低音警钟两声（下行小调，营造抉择氛围）
+      tone(330, 0.22, 'triangle', 0.10); tone(262, 0.3, 'triangle', 0.10, 0.24);
+    },
+    uiAch: function () { // v171：成就解锁——上扬琶音三连（闪亮感）
+      [660, 830, 990].forEach((f, i) => tone(f, 0.14, 'sine', 0.09, i * 0.09));
+    },
+    uiChat: function () { // v171：聊天/表情到达——短促轻 pop
+      tone(700, 0.05, 'sine', 0.06); tone(940, 0.06, 'sine', 0.05, 0.05);
+    },
   };
   function play(name) {
     if (!getEnabled()) return;
