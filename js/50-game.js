@@ -1613,6 +1613,12 @@ function Game() {
       const newly = unlockAchievements(st);
       if (newly.length) try { Sfx.play('uiAch'); } catch (e) {} // v171：成就解锁音
       newly.slice(0, 3).forEach(a => toast.success('解锁成就「' + a.name + '」'));
+      // v172：角色档案记账——同桌 AI 各 +1 场，跨阈值弹解锁提示
+      try { // 骰局走 dst 独立状态机不经此 effect，再以 gameKind 兜底——仅经典牌局口径（与成就一致）
+        if (gameKindRef.current === 'dice') throw 0;
+        const crossed = recordLoreGame(st.players.filter(p => p.isAI && !p.isHuman).map(p => p.name));
+        crossed.forEach(function (c) { toast.info('解锁「' + c.name + '」生平 · 第 ' + c.part + ' 段'); });
+      } catch (e) {}
       if (newly.length > 3) toast.info('另解锁 ' + (newly.length - 3) + ' 个成就，主菜单可查看');
     }
     // D2：对局历史 + ELO（与成就同 key 去重，防 StrictMode/重渲染重复记录）

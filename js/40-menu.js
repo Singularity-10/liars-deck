@@ -187,6 +187,8 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
   const [themeTick, setThemeTick] = useState(0); // C3：主题切换刷新高亮
   const [themeExt, setThemeExt] = useState(function () { try { return localStorage.getItem('ld_theme_ext') === '1'; } catch (e) { return false; } }); //：额外主题解锁开关（默认关，仅酒馆）
   const [showAIConfig, setShowAIConfig] = useState(false);
+  const [loreIdx, setLoreIdx] = useState(null); // v172：角色档案浮层（AI 索引）
+  const [loreData, setLoreData] = useState(() => loadLore());
   const [showStats, setShowStats] = useState(false); // P1-2：战绩面板
   const [showHistory, setShowHistory] = useState(false); // v106：版本编年史
   // v170：UI 反馈音——全局按钮点击委托（音量极轻不喧宾夺主）
@@ -201,6 +203,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
   const [aiSpeedTick, setAiSpeedTick] = useState(0); // v108：AI 节奏按钮文案刷新
   const [historyR, historyClosing] = useExitAnim(showHistory, 250);
   const [aiCfgR, aiCfgClosing] = useExitAnim(showAIConfig, 250);
+  const [loreR, loreClosing] = useExitAnim(loreIdx !== null, 250);
   const [selectedAIs, setSelectedAIs] = useState([0, 1, 2]);
   // 牌局音效偏好存 Sfx 'liar_sfx'——总闸关时不改子偏好，只执行静音，开闸按偏好恢复）
   const [soundOn, setSoundOn] = useState(function () { try { return localStorage.getItem('ld_sound_master') !== '0'; } catch (e) { return true; } });
@@ -381,6 +384,10 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
           }, '✕'),
             h('div', { style: { color: 'var(--c-accent)', marginBottom: 4, display: 'inline-flex' } }, h(Icon[AI_CRESTS[i]], { size: 20 })),
                         h('div', { style: { fontSize: 12, fontWeight: 600, color: 'var(--c-text)' } }, name), //：只展示名称
+            // v172：生平入口（独立按钮，不冒泡——点击卡片本体仍是选/取消）
+            h('button', { type: 'button', onClick: function (e) { e.stopPropagation(); setLoreData(loadLore()); setLoreIdx(i); },
+              title: '查看生平', style: { fontSize: 10, color: 'hsl(42 60% 60%)', marginTop: 3, background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline dotted', padding: 0 } },
+              '生平 ' + unlockedParts(name, loreData) + ' / ' + LORE_THRESHOLDS.length),
             // v124：参数只读展示（滑条编辑已删，八 AI 用预设定值）——诚实/质疑/手牌上限
             h('div', { style: { fontSize: 10, color: 'var(--c-accent)', marginTop: 3, fontFamily: 'monospace' } },
               '诚实 ' + AI_PRESETS[i].honestChance + '% · 质疑 ' + AI_PRESETS[i].challengeChance + '% · 上限 ' + AI_PRESETS[i].maxCards + ' 张'),
@@ -389,6 +396,34 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
       ),
     ),
 
+    // ── v172：角色档案浮层 ──
+    loreR && h('div', { className: 'overlay' + (loreClosing ? ' overlay-exit' : ''), onClick: function (e) { if (e.target === e.currentTarget) setLoreIdx(null); } },
+      h('div', { className: 'panel animate-slide-up' + (loreClosing ? ' panel-exit' : ''), style: { width: '90%', maxWidth: 440, maxHeight: '80vh', overflow: 'auto', padding: 24 } },
+        (function () {
+          const name = AI_NAMES[loreIdx]; const L = CHAR_LORE[name]; if (!L) return null;
+          const got = unlockedParts(name, loreData);
+          return h('div', null,
+            h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 } },
+              h('h2', { style: { fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: 8, margin: 0 } },
+                h('span', { style: { display: 'inline-flex', color: 'var(--c-accent)' } }, h(Icon[AI_CRESTS[loreIdx]], { size: 22 })), name,
+                h('span', { style: { fontSize: 12, fontWeight: 400, color: 'var(--c-text-dim)', marginLeft: 4 } }, '· ' + L.title)),
+              h('button', { className: 'btn btn-ghost', style: { padding: '2px 8px', fontSize: 12, color: 'var(--c-danger)' }, onClick: function () { setLoreIdx(null); } }, '关闭'),
+            ),
+            h('p', { style: { fontSize: 13, fontStyle: 'italic', color: 'hsl(42 60% 60%)', textAlign: 'center', margin: '0 0 10px' } }, '“' + L.quote + '”'),
+            h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center', marginBottom: 16 } },
+              L.tags.map(function (tg) { return h('span', { key: tg, style: { fontSize: 12, color: 'hsl(42 60% 60%)', border: '1px solid hsla(42,60%,40%,0.5)', borderRadius: 999, padding: '2px 8px' } }, tg); })),
+            h('div', { style: { fontSize: 12, color: 'var(--c-text-dim)', marginBottom: 8 } }, '生平 · 已解锁 ' + got + ' / ' + LORE_THRESHOLDS.length + ' 段'),
+            h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+              L.parts.map(function (txt, pi) {
+                const un = pi < got;
+                return h('div', { key: pi, style: { fontSize: 13, lineHeight: 1.6, padding: '8px 10px', borderRadius: 8,
+                  background: un ? 'hsla(42,60%,40%,0.08)' : 'hsl(0 10% 8%)', border: '1px solid ' + (un ? 'hsla(42,70%,50%,0.3)' : 'var(--c-border)'), color: un ? 'var(--c-text)' : 'var(--c-text-faint)', opacity: un ? 1 : 0.55 } },
+                  un ? txt : '？？？ · ' + (pi === got ? '再与' + name + '同桌对局 ' + loreNextGap(name) + ' 场解锁' : '继续对局解锁'));
+              })),
+          );
+        })(),
+      ),
+    ),
     // ── v116：配置屏左上角固定返回酒馆 ──
     setupView && h('button', { className: 'btn btn-ghost', style: { position: 'absolute', top: 18, left: 16, zIndex: 20, fontSize: 12, color: 'hsl(35 25% 72%)', display: 'flex', alignItems: 'center', gap: 4 }, onClick: function () { setSetupView(null); } }, '◀ 返回酒馆'),
     // ═══ v140：酒馆门户 / 游戏配置屏 双态渲染（入口合一：开始游戏 → 玩法/难度/模式）═══
