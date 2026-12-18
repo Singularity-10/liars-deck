@@ -214,11 +214,23 @@ function pickLine(name, kind, used) {
   return it.text;
 }
 
-/**
- * 台词密度系数（v174 快速/沉浸模式共用的唯一旋钮）：快速 0.25 / 沉浸 1 / 默认 0.6
- */
-function chatterScale() {
+// ── v174：对局模式预设（唯一事实源；设置屏只负责写入，各模块照旧读各自的键）────
+// fast 快速 / standard 标准 / immersive 沉浸；未设置 = standard
+const PLAY_MODE_KEY = 'ld_play_mode';
+const PLAY_MODE_PRESETS = {
+  fast:      { label: '快速', speed: 2,   skip: true,  tilt: false, music: false, sfx: true,  chatter: 0.25 },
+  standard:  { label: '标准', speed: 1,   skip: false, tilt: true,  music: false, sfx: true,  chatter: 0.6  },
+  immersive: { label: '沉浸', speed: 1,   skip: false, tilt: true,  music: true,  sfx: true,  chatter: 1    },
+};
+function readPlayMode() {
   let m = '';
-  try { m = localStorage.getItem('ld_play_mode') || ''; } catch (e) {}
-  return m === 'fast' ? 0.25 : m === 'immersive' ? 1 : 0.6;
+  try { m = localStorage.getItem(PLAY_MODE_KEY) || ''; } catch (e) {}
+  return PLAY_MODE_PRESETS[m] ? m : 'standard';
 }
+/** 当前模式的预设（未知值回落标准） */
+function playModePreset(m) { return PLAY_MODE_PRESETS[m || readPlayMode()] || PLAY_MODE_PRESETS.standard; }
+
+/**
+ * 台词密度系数：由当前模式预设决定（快速 0.25 / 标准 0.6 / 沉浸 1）
+ */
+function chatterScale() { return playModePreset().chatter; }

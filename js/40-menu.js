@@ -224,6 +224,27 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
     }
   };
   // G3：语言变化时强制重渲染（词典在模块层，state 树不感知）
+  // v174：对局模式（快速/标准/沉浸）——预设包，一键覆盖下方细项
+  const [vMode, setVMode] = useState(readPlayMode);
+  // 沉浸模式的氛围音不持久化在 musicSel 上（刷新默认静）→ 挂载时按模式恢复
+  useEffect(function () {
+    if (vMode !== 'immersive') return;
+    if (localStorage.getItem('ld_sound_master') === '0') return; // 总闸关着就别响
+    setMusicSel(true);
+    try { TavernAudio.start(); } catch (e) {}
+  }, []);
+  const applyPlayMode = function (m) {
+    const p = playModePreset(m);
+    try { localStorage.setItem(PLAY_MODE_KEY, m); } catch (e) {}
+    try { localStorage.setItem('ld_ai_speed', String(p.speed)); } catch (e) {}
+    setSkipPenaltyPref(p.skip);
+    setBgTiltPref(p.tilt);
+    setMusicSel(p.music);
+    if (p.music) TavernAudio.start(); else TavernAudio.stop();
+    setVMode(m);
+    setAiSpeedTick(function (v) { return v + 1; }); // AI 节奏按钮文案即时刷新
+    toast.info('已切换为「' + p.label + '」模式');
+  };
   const [, setLangVer] = useState(0);
   useEffect(function () { return subLang(function () { setLangVer(function (v) { return v + 1; }); }); }, []);
   const [musicSel, setMusicSel] = useState(false); // 氛围子开关偏好（不持久化：重进主菜单默认静，与原 musicOn 初始语义一致）
@@ -617,6 +638,22 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
     settingsR && h('div', { className: 'overlay' + (settingsClosing ? ' overlay-exit' : ''), style: { background: 'rgba(0,0,0,0.28)', backdropFilter: 'none' }, onClick: function (e) { if (e.target === e.currentTarget) setSettings(false); } },
       h('div', { className: 'panel animate-slide-up' + (settingsClosing ? ' panel-exit' : ''), style: { width: '90%', maxWidth: 380, maxHeight: '80vh', overflow: 'auto', padding: 24, background: 'linear-gradient(var(--panel-tint), var(--panel-tint)), var(--tex-leather, none)', backgroundSize: 'auto, 256px 256px' } }, // v153：半透明+皮革贴图（v120 透背景保留）
         h('h2', { style: { fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 'bold', marginBottom: 20 } }, t('ui.settingsTitle')),
+        // ── v174：对局模式——三档预设，一键覆盖下方细项（之后仍可单独微调）──
+        h('div', { style: { padding: '0 0 14px' } },
+          h('div', { style: { fontSize: 14, fontWeight: 600 } }, '对局模式'),
+          h('div', { role: 'group', 'aria-label': '对局模式', style: { display: 'flex', gap: 6, marginTop: 10 } },
+            ['fast', 'standard', 'immersive'].map(function (m) {
+              const on = vMode === m;
+              return h('button', { key: m, type: 'button', 'aria-pressed': on, onClick: function () { applyPlayMode(m); Sfx.play('uiClick'); },
+                className: 'btn ' + (on ? 'btn-primary' : 'btn-outline'), style: { flex: 1, padding: '8px 0', fontSize: 13, borderRadius: 8 } }, PLAY_MODE_PRESETS[m].label);
+            }),
+          ),
+          h('p', { style: { fontSize: 12, color: 'var(--c-text-dim)', marginTop: 8, lineHeight: 1.5 } },
+            vMode === 'fast' ? 'AI 2x 出牌 · 跳过惩罚演出 · 背景静止 · 酒客话少'
+            : vMode === 'immersive' ? 'AI 标准节奏 · 完整演出 · 背景倾斜 · 氛围音开 · 酒客话全开'
+            : 'AI 标准节奏 · 完整演出 · 背景倾斜',
+            '；下方细项可再单独调整'),
+        ),
         [
           t('ui.setSkipPenalty').concat([skipPenalty, setSkipPenaltyPref]),
           t('ui.setBgTilt').concat([bgTilt, setBgTiltPref])
