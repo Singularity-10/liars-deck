@@ -116,6 +116,15 @@ function unlockedParts(name, lore) {
 }
 
 /**
+ * 对局状态里的 AI 名单（记账口径的唯一实现）。
+ * 注意：引擎建局时玩家对象只有 isHuman（isAI 已被转换掉）——绝不能用 p.isAI 过滤（v172 教训：恒空）
+ * @param {{players: Array}} st
+ */
+function aiNamesInState(st) {
+  return (st && st.players ? st.players : []).filter(function (p) { return !p.isHuman; }).map(function (p) { return p.name; });
+}
+
+/**
  * 一局经典牌局结束记账：同桌 AI 各 +1 场。
  * @returns {Array} 新跨过的解锁 [{name, part}]（供 toast）
  */
@@ -140,4 +149,76 @@ function loreNextGap(name) {
   const g = (loadLore().games || {})[name] || 0;
   for (let i = 0; i < LORE_THRESHOLDS.length; i++) if (g < LORE_THRESHOLDS[i]) return LORE_THRESHOLDS[i] - g;
   return 0;
+}
+
+// ── v173：局内台词（A 档人设）────────────────────────────────────────
+// 结构：每角色 5 类台词；need = 需解锁到第几段才可用（0=通用口吻，>0=引用已解锁生平）
+// 铁律：未解锁的段落绝不出现——pickLine 按 need<=已解锁段数 过滤
+const CHAR_LINES = {
+  '独眼杰克': { voice: '慢条斯理，爱用看和听的比喻，带着旧账房的算账口吻',
+    greet: [{ need: 0, text: '都坐稳了。牌一上手，我听着呢。' }, { need: 1, text: '洗牌声别太急，急了露底——这是账房教我的第一课。' }, { need: 3, text: '阴天我的眼能看见一点光。今晚，是阴天。' }],
+    pressed: [{ need: 0, text: '质疑我？行，账要一笔笔算。' }, { need: 2, text: '教堂的捐箱我都敢投，还怕你这一下？' }, { need: 4, text: '你猜我那本账上，有没有你的名字？' }],
+    win: [{ need: 0, text: '这局记我头上了——回去好写账。' }],
+    lose: [{ need: 0, text: '今晚这页，撕了。' }] },
+  '瘸腿老汤姆': { voice: '老兵腔，慢，爱说教，称呼人年轻人',
+    greet: [{ need: 0, text: '年轻人，开局别急。牌桌跟战场一个理。' }, { need: 1, text: '这条腿教我一件事：爆炸之前，总有半秒是安静的。' }, { need: 3, text: '牌过三遍手才算数。弹药当年也是这么点验的。' }],
+    pressed: [{ need: 0, text: '质疑我？我在更大的爆炸里活下来过。' }, { need: 2, text: '骗我抚恤金那小子，笑得也跟你一样甜。' }, { need: 4, text: '有些信写不完，有些账也一样。' }],
+    win: [{ need: 0, text: '活下来的才算赢。今晚算我。' }],
+    lose: [{ need: 0, text: '撤退不丢人，丢人的是没记住为什么。' }] },
+  '红发玛丽': { voice: '戏腔，脆亮，爱挑衅，把牌桌当舞台',
+    greet: [{ need: 0, text: '灯光就位，诸位——今晚这台戏，我来领衔。' }, { need: 1, text: '瘟疫散了我的剧团，散不了我的嗓子。开牌吧。' }, { need: 3, text: '鼓掌的节奏我全都记得。包括你的。' }],
+    pressed: [{ need: 0, text: '质疑我？好，这一幕归你了——演砸可别怪我。' }, { need: 2, text: '观众和牌客，我一眼分得清。你是哪种？' }, { need: 4, text: '海报上还空着两个名字。今晚，先欠着。' }],
+    win: [{ need: 0, text: '谢幕！这局就叫《玛丽不糊涂》。' }],
+    lose: [{ need: 0, text: '行，这幕你演得好。下次我抢回来。' }] },
+  '铁手比尔': { voice: '短句，直，拳台比喻，不爱绕弯',
+    greet: [{ need: 0, text: '规矩我懂。不偷看，不悔牌。来。' }, { need: 1, text: '十二场拳，九场赢。牌桌算第十三场。' }, { need: 3, text: '左耳听不清。你有话，嘀咕大点声。' }],
+    pressed: [{ need: 0, text: '质疑？好。拳头讲不通的时候，牌说话。' }, { need: 2, text: '倒地那种事，我这辈子只干过一次。' }, { need: 4, text: '那条街尽头有扇窗，还亮着灯。等我想明白再说。' }],
+    win: [{ need: 0, text: '读秒。十。完事。' }],
+    lose: [{ need: 0, text: '行。这局你站到了最后。' }] },
+  '幸运露西': { voice: '轻快乐天，爱讲小概率，摊贩口吻',
+    greet: [{ need: 0, text: '开工！今晚的运气，摊开看看成色。' }, { need: 1, text: '七岁中过头奖的人，运气是攒着的。' }, { need: 3, text: '这枚骰子掷出一点的概率——反正不是六分之一。' }],
+    pressed: [{ need: 0, text: '质疑我？摊上的东西，概不退换哦。' }, { need: 2, text: '我攥运气攥得紧，你这一下可捏不碎。' }, { need: 4, text: '那块怀表还在走。等它停了，我自然收摊。' }],
+    win: [{ need: 0, text: '瞧见没，手艺加运气，缺一不可。' }],
+    lose: [{ need: 0, text: '这单亏了。明晚补回来。' }] },
+  '侦探格雷': { voice: '冷静，陈述句，笔录和证据用语，极少感叹',
+    greet: [{ need: 0, text: '各位，牌局开始。我会记下每一张牌。' }, { need: 1, text: '第十八桩案子之后，我只接牌桌上的委托。' }, { need: 3, text: '普通的牌局，相当于动机明显、证据不足的小案。' }],
+    pressed: [{ need: 0, text: '质疑。注意，质疑要凭据。' }, { need: 2, text: '谎话有个毛病：第二句总比第一句长。' }, { need: 4, text: '吧台上那枚铜币，是证人保护费。别问保护谁。' }],
+    win: [{ need: 0, text: '结案。证据链完整。' }],
+    lose: [{ need: 0, text: '本案存疑。卷宗我留着。' }] },
+  '疯刀疤': { voice: '嗓门大，跳跃，爱吹牛，危险的玩笑',
+    greet: [{ need: 0, text: '都别怂！牌是死的，气势是活的！' }, { need: 1, text: '这疤？熊干的。也可能是火山。你挑一个信！' }, { need: 3, text: '手里的牌我从来不管——管它是什么，先喊出去！' }],
+    pressed: [{ need: 0, text: '质疑我？哈！马戏团的铁链我都拧断过！' }, { need: 2, text: '心情不好的时候，我连铁链都不讲道理。' }, { need: 4, text: '往那个地址寄铜板，退回来我也不拆。' }],
+    win: [{ need: 0, text: '看见没！气势赢了牌面！' }],
+    lose: [{ need: 0, text: '呸，今晚牌不给面子。明晚再吹！' }] },
+  '夜鸦': { voice: '低，短，留白，像耳语',
+    greet: [{ need: 0, text: '坐。别看我，看牌。' }, { need: 1, text: '酒不喝完，是规矩。牌，也一样。' }, { need: 3, text: '城西有座旧钟楼。别去。' }],
+    pressed: [{ need: 0, text: '……质疑我，可以。别跟出来。' }, { need: 2, text: '我在听。谁先憋不住，谁先亮命门。' }, { need: 4, text: '这枚徽章不该开门的时候，谁叫都没用。' }],
+    win: [{ need: 0, text: '今晚，门没开。' }],
+    lose: [{ need: 0, text: '记住了。你的呼吸声。' }] },
+};
+
+/**
+ * 取一条台词：只用已解锁段落的条目，本局内同句不重复。
+ * @param {string} name AI 名
+ * @param {'greet'|'pressed'|'win'|'lose'} kind
+ * @param {Set<string>} used 本局已用集合（调用方持有，跨触发去重）
+ * @returns {string|null}
+ */
+function pickLine(name, kind, used) {
+  const L = CHAR_LINES[name]; if (!L || !L[kind]) return null;
+  const got = unlockedParts(name);
+  const pool = L[kind].filter(function (l) { return l.need <= got && !(used && used.has(name + '|' + kind + '|' + l.text)); });
+  if (!pool.length) return null;
+  const it = pool[Math.floor(Math.random() * pool.length)];
+  if (used) used.add(name + '|' + kind + '|' + it.text);
+  return it.text;
+}
+
+/**
+ * 台词密度系数（v174 快速/沉浸模式共用的唯一旋钮）：快速 0.25 / 沉浸 1 / 默认 0.6
+ */
+function chatterScale() {
+  let m = '';
+  try { m = localStorage.getItem('ld_play_mode') || ''; } catch (e) {}
+  return m === 'fast' ? 0.25 : m === 'immersive' ? 1 : 0.6;
 }

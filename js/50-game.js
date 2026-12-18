@@ -428,6 +428,10 @@ function Game() {
   const [chatInput, setChatInput] = useState('');
   // v110：表情互动——气泡列表 [{pid, emote, ts}]；aiHonest 记录 AI 最近一次出牌诚实度（host 权威，反应决策用）
   const [emotes, setEmotes] = useState([]);
+  const [says, setSays] = useState([]); // v173：角色台词气泡（纯本地展示，不走网络）
+  const sayUsedRef = useRef(new Set()); // 本局已用台词（同句不重复）
+  const sayCoolRef = useRef(0);         // 全局冷却，防多人同时刷屏
+  const [finaleSay, setFinaleSay] = useState(null); // v173：终局面板的定场台词（面板常驻展示）
   const [emoteOpen, setEmoteOpen] = useState(false);
   const emoteCdRef = useRef(0);
   const emoteGateRef = useRef(0); // v135：全桌表情节流闸（host 权威）
@@ -946,6 +950,19 @@ function Game() {
       setEmotes(prev => prev.filter(e => e.ts !== item.ts));
     }, EMOTE_LIVE_MS + 200);
     emoteTimersRef.current.push(t);
+  }, []);
+
+  // v173：角色台词入列（3.8s 自动移除；全局 1.6s 冷却；同屏最多 3 条）
+  const pushSay = useCallback((pid, text) => {
+    if (!text || pid == null) return false;
+    const now = Date.now();
+    if (now - sayCoolRef.current < 1600) return false;
+    sayCoolRef.current = now;
+    const item = { pid, text, ts: now };
+    setSays(prev => [...prev.slice(-2), item]);
+    const t = setTimeout(() => { setSays(prev => prev.filter(s => s.ts !== item.ts)); }, 3800);
+    emoteTimersRef.current.push(t);
+    return true;
   }, []);
 
   // AI 表情反应调度（单机/host 权威侧）：每名存活 AI 独立判定，至多 1 名回应（防刷屏）
@@ -1601,12 +1618,58 @@ function Game() {
     return () => window.removeEventListener('keydown', hk);
   }, [st.phase, sendAction]);
 
+  // ── v173：角色台词——三个触发点（开局寒暄 / 被质疑开牌 / 终局）─────────
+  // 纯本地演出：不经网络、不改引擎状态；联机各端各自演出（与表情的 host 广播不同，台词无一致性要求）
+  const greetKeyRef = useRef(null);
+  useEffect(() => { // 开局寒暄：每局一次，只让一位 AI 开口
+    if (gameKind !== 'cards') return;
+    if (st.phase !== 'player_turn' && st.phase !== 'ai_turn') return;
+    const key = 'greet:' + ((st.stats || {}).totalGames ?? 0);
+    if (greetKeyRef.current === key) return;
+    greetKeyRef.current = key;
+    sayUsedRef.current = new Set(); // 新一局：台词去重清零
+    if (Math.random() > chatterScale()) return;
+    const ais = st.players.filter(p => !p.isHuman && p.alive);
+    if (!ais.length) return;
+    const ai = ais[Math.floor(Math.random() * ais.length)];
+    // timer 入 emoteTimersRef（随局清理），不随 deps 重跑取消——players 在 900ms 内必变
+    const t = setTimeout(() => pushSay(ai.id, pickLine(ai.name, 'greet', sayUsedRef.current)), 900);
+    emoteTimersRef.current.push(t);
+  }, [st.phase, st.players, st.stats, gameKind, pushSay]);
+
+  const pressSeenRef = useRef(null);
+  useEffect(() => { // 被质疑开牌：被质疑的 AI 低概率回一句
+    if (gameKind !== 'cards' || st.phase !== 'reveal' || !st.lastClaim) return;
+    if (pressSeenRef.current === st.lastClaim) return;
+    pressSeenRef.current = st.lastClaim;
+    const ai = st.players.find(p => p.id === st.lastClaim.playerId && !p.isHuman);
+    if (!ai || Math.random() > chatterScale() * 0.55) return;
+    const t = setTimeout(() => pushSay(ai.id, pickLine(ai.name, 'pressed', sayUsedRef.current)), 700);
+    emoteTimersRef.current.push(t);
+  }, [st.phase, st.players, st.lastClaim, gameKind, pushSay]);
+
   // G1 成就：终局判定 + 解锁持久化 + toast（单机 / 联机房主；每局只算一次）
   useEffect(() => {
     if (st.phase !== 'won' && st.phase !== 'lost' && st.phase !== 'draw') return;
     const key = st.phase + ':' + ((st.stats || {}).totalGames ?? 0);
     if (achDoneRef.current === key) return;
     achDoneRef.current = key;
+    // v173：终局台词——赢家是 AI 说胜词；人类赢则一位 AI 认栽（与成就同 key，每局一次）
+    // 注意：终局时对局屏整块卸载（行 511 active 门），气泡无处可挂 → 落到结算面板常驻展示
+    try {
+      setFinaleSay(null);
+      if (gameKind === 'cards' && Math.random() < chatterScale()) {
+        const w = st.players.find(p => p.alive);
+        const aiWon = !!(w && !w.isHuman);
+        const speaker = aiWon ? w : st.players.find(p => !p.isHuman);
+        const text = speaker ? pickLine(speaker.name, aiWon ? 'win' : 'lose', sayUsedRef.current) : null;
+        if (speaker && text) {
+          const snap = { name: speaker.name, text: text };
+          const t = setTimeout(() => setFinaleSay(snap), 600); // 面板滑入后开口
+          emoteTimersRef.current.push(t);
+        }
+      }
+    } catch (e) {}
     // v135：成就保持 单机/host（判定依赖部分私密字段，客户端公开态不全）；对局历史改为全员记录——
     // 此前联机 client 的结算「累计战绩」tab 永远空（host-only 写入），各自存档独立不冲突
     if (mode !== 'multiplayer' || isHost) {
@@ -1616,7 +1679,7 @@ function Game() {
       // v172：角色档案记账——同桌 AI 各 +1 场，跨阈值弹解锁提示
       try { // 骰局走 dst 独立状态机不经此 effect，再以 gameKind 兜底——仅经典牌局口径（与成就一致）
         if (gameKindRef.current === 'dice') throw 0;
-        const crossed = recordLoreGame(st.players.filter(p => p.isAI && !p.isHuman).map(p => p.name));
+        const crossed = recordLoreGame(aiNamesInState(st));
         crossed.forEach(function (c) { toast.info('解锁「' + c.name + '」生平 · 第 ' + c.part + ' 段'); });
       } catch (e) {}
       if (newly.length > 3) toast.info('另解锁 ' + (newly.length - 3) + ' 个成就，主菜单可查看');
@@ -2005,10 +2068,14 @@ function Game() {
             return null;
           })();
           const oppEmoteDef = oppEmote && EMOTE_LIST.find(e => e.id === oppEmote.emote);
+          // v173：该对手当前的台词气泡（与表情气泡错位不重叠）
+          const oppSay = dead ? null : (() => { for (let i = says.length - 1; i >= 0; i--) if (says[i].pid === opp.id) return says[i]; return null; })();
           return h('div', { key: opp.id, onClick: () => setDetailPid(opp.id), title: '查看' + opp.name + '的状态', style: { cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, opacity: dead ? 0.4 : 1, transition: 'opacity 0.3s', border: `1px solid ${isCur && !dead ? 'hsl(0 45% 32%)' : 'var(--c-border-soft)'}`, borderRadius: 8, padding: '8px 12px', background: isCur && !dead ? 'rgba(180,30,30,0.08)' : 'transparent', position: 'relative' } },
             oppEmoteDef && h('div', { key: 'emote' + oppEmote.ts, className: 'emote-bubble', title: oppEmoteDef.label, style: { position: 'absolute', top: -30, left: '50%', transform: 'translateX(-50%)', zIndex: 30, background: 'var(--c-input-bg)', border: '1px solid var(--c-border)', borderRadius: 999, padding: '3px 10px', display: 'flex', alignItems: 'center', color: 'var(--c-text-bright)', boxShadow: '0 4px 12px rgba(0,0,0,0.45)', pointerEvents: 'none' } },
               h(Icon[oppEmoteDef.icon] || Icon.EmoteAsk, { size: 18 }),
             ),
+            // v173：角色台词气泡（3.8s 自动消失；有表情气泡时上移一行错位）——对手卡直接子级
+            oppSay && h('div', { key: 'say' + oppSay.ts, style: { position: 'absolute', top: oppEmoteDef ? -62 : -34, left: '50%', transform: 'translateX(-50%)', zIndex: 31, maxWidth: 190, width: 'max-content', background: 'var(--c-input-bg)', border: '1px solid var(--c-accent-dim, var(--c-accent))', borderRadius: 10, padding: '4px 10px', fontSize: 12, lineHeight: 1.45, color: 'var(--c-text-bright)', boxShadow: '0 4px 12px rgba(0,0,0,0.45)', pointerEvents: 'none', whiteSpace: 'normal', textAlign: 'center', animation: 'emote-pop 0.3s ease' } }, oppSay.text),
             h('div', {
               style: {
                 width: isCur ? 64 : 52,
@@ -2345,6 +2412,11 @@ function Game() {
             h('span', { style: { fontSize: 14, fontWeight: 700, color: st.phase === 'won' ? 'var(--c-accent)' : 'var(--c-danger-deep)' } }, st.winner.name),
           ),
           h('span', { style: { fontSize: 12, color: 'var(--c-text-dim)' } }, (st.winner.survivedCount || 0) + ' 次轮盘存活 · ' + (st.winner.bluffSuccessCount || 0) + ' 次诈牌得手'),
+        ),
+        // v173：终局定场台词（赢家 AI 的胜词 / 败者的认栽；仅取自已解锁生平）
+        finaleSay && h('div', { style: { margin: '12px auto 0', padding: '8px 12px', maxWidth: 320, border: '1px solid hsla(42,60%,40%,0.35)', borderRadius: 10, background: 'hsla(42,60%,40%,0.08)', textAlign: 'left', animation: 'emote-pop 0.35s ease' } },
+          h('div', { style: { fontSize: 12, fontWeight: 600, color: 'var(--c-accent)', marginBottom: 3 } }, finaleSay.name),
+          h('div', { style: { fontSize: 13, lineHeight: 1.5, color: 'var(--c-text)' } }, '“' + finaleSay.text + '”'),
         ),
         // D2：终局面板三 tab（单局数据 / 累计战绩 / 历史趋势）
         h('div', { style: { display: 'flex', gap: 6, marginTop: 20 } },

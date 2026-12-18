@@ -84,6 +84,17 @@ const LlmAI = (() => {
     return (ai.persona && names[ai.persona]) || names2[ai.personality] || '普通酒馆骗子';
   }
 
+  // v173：角色档案注入——只喂玩家已解锁的生平（未解锁不进 prompt，防 LLM 剧透）
+  function personaBlock(ai) {
+    const L = (typeof CHAR_LORE !== 'undefined' && CHAR_LORE[ai.name]) || null;
+    if (!L) return '';
+    const got = (typeof unlockedParts === 'function') ? unlockedParts(ai.name) : 0;
+    const voice = (typeof CHAR_LINES !== 'undefined' && CHAR_LINES[ai.name] && CHAR_LINES[ai.name].voice) || '';
+    let s = '\n【角色设定】你是' + ai.name + '，' + L.title + '。' + (voice ? '说话风格：' + voice + '。' : '') + '口头禅可参考："' + L.quote + '"';
+    if (got > 0) s += '\n【你的经历】' + L.parts.slice(0, got).join(' ') + '\n台词里可以自然带出你的经历，但别每句都提，也别编造经历之外的事。';
+    return s;
+  }
+
   function fmtHand(hand, frozenSet, frenzy) {
     return hand.map(function (c, i) {
       const face = c.suit === 'J' ? (frenzy ? '小丑J(万能已失效)' : '小丑J(万能)') : c.suit;
@@ -99,7 +110,7 @@ const LlmAI = (() => {
       .map(function (p) { return p.name + '：手牌' + (p.hand ? p.hand.length : '?') + '张'; }).join('，');
     const lc = st.lastClaim;
     const lcLine = lc ? '（上一手：' + (st.players.find(function (p) { return p.id === lc.playerId; }) || {}).name + ' 声明了 ' + lc.count + ' 张 ' + (lc.suit === 'J' ? 'J' : lc.suit) + '）' : '（你是本轮第一个出牌者）';
-    const sys = SYSTEM_BASE + '\n你的性格：' + personaLine(ai) + '。你的名字：' + ai.name + '。';
+    const sys = SYSTEM_BASE + '\n你的性格：' + personaLine(ai) + '。' + personaBlock(ai) + '\n你的名字：' + ai.name + '。';
     const fz = !!st.frenzy; // 狂化轮：J 万能失效（v83 与引擎口径对齐）
     const usr = '当前目标牌面：' + (target || 'A') + '。\n'
       + '你的手牌（索引:牌）：' + fmtHand(ai.hand, frozenSet, fz) + '。\n'
@@ -143,7 +154,7 @@ const LlmAI = (() => {
       + '\n· 对方手牌很少却报了夸张的数字'
       + '\n· 对方有被抓包前科，本轮又报可疑数'
       + '\n"感觉有点可疑"不是质疑理由——放行并记住他，才是老练的打法。\n'
-      + '你的质疑倾向：' + challengeDiscipline(ai);
+      + '你的质疑倾向：' + challengeDiscipline(ai) + personaBlock(ai);
     const usr = '目标牌面：' + (lc.suit || 'A') + '。\n'
       + claimer.name + '（手牌剩 ' + (claimer.hand ? claimer.hand.length : '?') + ' 张）声明打出了 ' + lc.count + ' 张 ' + (lc.suit || 'A') + '。\n'
       + '你的手牌：' + fmtHand(ai.hand, null, !!st.frenzy) + '（可据此推断目标牌存量）。\n'
