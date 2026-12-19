@@ -186,7 +186,6 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
   const autoSort = true; // v86：锁定开启（设置项已移除——目标牌自动排列在最前）
   const [themeTick, setThemeTick] = useState(0); // C3：主题切换刷新高亮
   const [themeExt, setThemeExt] = useState(function () { try { return localStorage.getItem('ld_theme_ext') === '1'; } catch (e) { return false; } }); //：额外主题解锁开关（默认关，仅酒馆）
-  const [showAIConfig, setShowAIConfig] = useState(false);
   const [loreIdx, setLoreIdx] = useState(null); // v172：角色档案浮层（AI 索引）
   const [loreData, setLoreData] = useState(() => loadLore());
   const [showStats, setShowStats] = useState(false); // P1-2：战绩面板
@@ -202,7 +201,6 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
   }, []);
   const [aiSpeedTick, setAiSpeedTick] = useState(0); // v108：AI 节奏按钮文案刷新
   const [historyR, historyClosing] = useExitAnim(showHistory, 250);
-  const [aiCfgR, aiCfgClosing] = useExitAnim(showAIConfig, 250);
   const [loreR, loreClosing] = useExitAnim(loreIdx !== null, 250);
   const [selectedAIs, setSelectedAIs] = useState([0, 1, 2]);
   // 牌局音效偏好存 Sfx 'liar_sfx'——总闸关时不改子偏好，只执行静音，开闸按偏好恢复）
@@ -322,7 +320,8 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
       ),
       h('button', { 'aria-label': '打开设置', className: 'btn btn-ghost', style: { width: 40, height: 40, borderRadius: '50%', padding: 0 }, onClick: function () { setSettings(function (v) { return !v; }); try { Sfx.play('uiPanel'); } catch (e) {} } }, h(Icon.Settings, { size: 18 })),
     ),
-    h('div', { style: { textAlign: 'center', marginBottom: 40 } },
+    // v176：挑选对手界面不显示大标题（子页面一屏放下 8 张卡）
+    setupView === 'opponents' ? null : h('div', { style: { textAlign: 'center', marginBottom: 40 } },
       h('p', { style: { color: 'var(--c-accent)', fontSize: 14, letterSpacing: '0.3em', textTransform: 'uppercase', marginBottom: 12, fontWeight: 600, opacity: 0, animation: 'enter-subtitle 0.8s ease 0.2s forwards' } }, t('ui.subtitle')),
       h('h1', { style: { fontFamily: 'var(--font-title)', fontSize: 'clamp(2.5rem,8vw,5.5rem)', fontWeight: 'bold', letterSpacing: '-0.02em', opacity: 0, animation: 'enter-title 1s cubic-bezier(0.16,1,0.3,1) 0.7s forwards, enter-glow-pulse 2s ease 1.6s 1', /* v124 B 案：亮金渐变高光段拉宽+光晕恢复 */ backgroundImage: 'linear-gradient(170deg, #fdf3d0 0%, #e9c877 35%, #c8a36a 52%, #f0d896 72%, #c8a36a 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', textShadow: 'none', filter: 'drop-shadow(0 0 16px rgba(233,200,119,0.45)) drop-shadow(0 2px 4px rgba(0,0,0,0.7))' } }, t('ui.title')),
       h('p', { style: { fontSize: 18, color: 'var(--c-text-dim)', marginTop: 8, letterSpacing: '0.2em', textTransform: 'uppercase', opacity: 0, animation: 'enter-en-title 0.8s ease 1.2s forwards' } },
@@ -340,7 +339,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
       }),
     ),
     // v143：规则介绍仅保留在配置屏（门户删除入口；语境过滤 dice/cards 分支沿用）
-    setupView && h('div', { style: { width: '100%', maxWidth: 480, marginBottom: 28, opacity: 0, animation: 'enter-rise 0.6s ease 1.6s forwards' } },
+    setupView === 'setup' && h('div', { style: { width: '100%', maxWidth: 480, marginBottom: 28, opacity: 0, animation: 'enter-rise 0.6s ease 1.6s forwards' } },
       h('button', {
         className: 'btn btn-outline',
         style: { width: '100%', justifyContent: 'space-between' },
@@ -367,12 +366,14 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
         })
       ),
     ),
-    aiCfgR && h('div', {
-      className: 'panel' + (aiCfgClosing ? ' panel-exit' : ''),
-      style: { width: '100%', maxWidth: 480, marginBottom: 20, padding: '14px 16px', animation: aiCfgClosing ? 'slide-down-out .25s ease forwards' : 'slide-up 0.4s ease forwards' }
+    // ── v176：挑选对手独立界面（原为配置屏内嵌面板——TA"选择对手单开一个界面"）──
+    setupView === 'opponents' && h('div', {
+      style: { width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 12, opacity: 0, animation: 'enter-rise 0.4s ease forwards' }
     },
-      h('div', { style: { fontSize: 12, fontWeight: 600, marginBottom: 12, color: 'var(--c-accent)' } }, t('ui.selAITitle')),
-      h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 } },
+      h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' } },
+        h('h2', { style: { fontFamily: 'var(--font-title)', fontSize: 20, fontWeight: 'bold', color: 'var(--c-accent)' } }, '挑选对手'),
+        h('span', { style: { fontSize: 12, color: 'var(--c-text-dim)' } }, '已选 ' + selectedAIs.length + ' / 3')),
+      h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, padding: '6px 2px 2px' } },
         AI_NAMES.map(function (name, i) {
           var isSelected = selectedAIs.indexOf(i) >= 0;
                     return h('button', {
@@ -419,6 +420,10 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
           );
         }),
       ),
+      h('p', { style: { fontSize: 12, color: 'var(--c-text-dim)', textAlign: 'center', lineHeight: 1.5 } }, '选 1~3 名酒客同桌 · 点「生平」看档案'),
+      h('button', { className: 'btn btn-primary', style: { width: '100%', borderRadius: '0.75rem', padding: '12px 0', fontSize: 14, justifyContent: 'center' },
+        onClick: function () { try { Sfx.play('uiClick'); } catch (e) {} setSetupView('setup'); } },
+        h(Icon.CheckCircle2, { size: 16 }), '确定 · ' + selectedAIs.length + ' 名对手'),
     ),
 
     // ── v172：角色档案浮层 ──
@@ -450,14 +455,14 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
       ),
     ),
     // ── v116：配置屏左上角固定返回酒馆 ──
-    setupView && h('button', { className: 'btn btn-ghost', style: { position: 'absolute', top: 18, left: 16, zIndex: 20, fontSize: 12, color: 'hsl(35 25% 72%)', display: 'flex', alignItems: 'center', gap: 4 }, onClick: function () { setSetupView(null); } }, '◀ 返回酒馆'),
+    setupView && h('button', { className: 'btn btn-ghost', style: { position: 'absolute', top: 18, left: 16, zIndex: 20, fontSize: 12, color: 'hsl(35 25% 72%)', display: 'flex', alignItems: 'center', gap: 4 }, onClick: function () { setSetupView(setupView === 'opponents' ? 'setup' : null); } }, setupView === 'opponents' ? '◀ 返回' : '◀ 返回酒馆'),
     // ═══ v140：酒馆门户 / 游戏配置屏 双态渲染（入口合一：开始游戏 → 玩法/难度/模式）═══
     setupView === null ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 300, opacity: 0, animation: 'enter-rise 0.5s ease 2s forwards' } },
       h('button', { className: 'btn btn-primary btn-lg', style: { width: '100%', padding: '18px 0', fontSize: 17, letterSpacing: '0.1em', borderRadius: '0.9rem', justifyContent: 'center' }, onClick: function () { setSetupView('setup'); } },
         h(Icon.Play, { size: 20 }), '开始游戏'),
       h('button', { className: 'btn btn-outline btn-lg', style: { width: '100%' }, onClick: function () { setAchData(loadAch()); setShowAch(true); } }, h(Icon.Trophy, { size: 16 }), t('ui.ach')),
       h('button', { className: 'btn btn-outline btn-lg', style: { width: '100%' }, onClick: function () { setShowStats(true); } }, h(Icon.Swords, { size: 16 }), t('ui.stats')), // P1-2
-    ) : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 300, opacity: 0, animation: 'enter-rise 0.5s ease 1.9s forwards' } },
+    ) : setupView === 'opponents' ? null : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 300, opacity: 0, animation: 'enter-rise 0.5s ease 1.9s forwards' } }, // v176：'opponents' 时对手界面独立渲染在上方，此处不挂配置屏
       // ── ① 玩法 ──
       h('p', { style: { margin: 0, fontSize: 11, color: 'var(--c-text-faint)', letterSpacing: '0.2em' } }, '玩法'),
       [
@@ -522,8 +527,8 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
         }),
       ),
       // 酒客配置（仅单机）
-      !mpMode && h('button', { className: 'btn btn-outline', style: { width: '100%', justifyContent: 'center' }, onClick: function () { setShowAIConfig(function (v) { return !v; }); } },
-        h(Icon.Users, { size: 14 }), '选择酒客对手'),
+      !mpMode && h('button', { className: 'btn btn-outline', style: { width: '100%', justifyContent: 'center' }, onClick: function () { setSetupView('opponents'); try { Sfx.play('uiPanel'); } catch (e) {} } },
+        h(Icon.Users, { size: 14 }), selectedAIs.length + ' 名对手 · ' + selectedAIs.map(function (i) { return AI_NAMES[i]; }).join('、')),
       // 开始（单机=handleStart；联机=进大厅并携带玩法/难度）
       h('button', { className: 'btn btn-primary', style: { width: '100%', borderRadius: '0.75rem', padding: '13px 0', fontSize: 14, justifyContent: 'center', boxShadow: '0 4px 12px var(--c-danger-shadow)' }, onClick: function () { mpMode ? onMultiplayer(playMode, diff) : handleStart(playMode); } },
         h(Icon.Play, { size: 16 }), mpMode ? (playMode === 'dice' ? '进联机大厅 · 大话骰' : '进联机大厅 · 经典牌局') : (playMode === 'dice' ? '开始骰局' : t('ui.startGame'))),
@@ -532,6 +537,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
       // v115：随玩法语境切换（门户=双玩法总览；cards/dice=各自口径）
       setupView === 'setup' ? (playMode === 'dice' ? '每人 5 骰 · 全场 20 骰 · 叫「N 个 X」 · 加码或叫开 · 输家上命运转盘'
         : '4 名玩家 · 64 张牌 · 每人 16 张牌库 · A/K/Q 目标 · J 万能 · 天使&恶魔衍生牌')
+      : setupView === 'opponents' ? '与酒客同桌打经典牌局可逐步解锁生平档案'
       : '两大玩法 · 经典牌局与大话骰 · 单机 AI 与好友联机'),
     // v142：fast 时淡出但保留占位（条件卸载会触发门户整体重排位移）
     // v142：提示常驻占位（fast 点击/3.4s 到点均淡出、不卸载；skipAnim 首帧即跳过时才不渲染）
