@@ -387,7 +387,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
             },
             style: {
               position: 'relative',
-              padding: '12px 10px',
+              padding: '8px 6px',
               borderRadius: 8,
               border: '2px solid ' + (isSelected ? 'var(--c-accent)' : 'var(--c-border)'),
               background: isSelected ? 'rgba(176,141,87,0.12)' : 'transparent',
@@ -403,15 +403,19 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
             title: '移出本局对手',
             style: { position: 'absolute', top: -8, right: -8, width: 24, height: 24, borderRadius: '50%', background: 'var(--c-danger)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, lineHeight: 1, cursor: 'pointer', boxShadow: '0 2px 6px rgba(0,0,0,0.4)', zIndex: 2 }
           }, '✕'),
-            h('div', { style: { color: 'var(--c-accent)', marginBottom: 4, display: 'inline-flex' } }, h(Icon[AI_CRESTS[i]], { size: 20 })),
-                        h('div', { style: { fontSize: 12, fontWeight: 600, color: 'var(--c-text)' } }, name), //：只展示名称
+            // v175：纹章与名字同行（原各占一行，8 张卡要滚很久——TA"更紧凑一些"）
+            h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 } },
+              h('span', { style: { color: 'var(--c-accent)', display: 'inline-flex' } }, h(Icon[AI_CRESTS[i]], { size: 16 })),
+              h('span', { style: { fontSize: 12, fontWeight: 600, color: 'var(--c-text)' } }, name)),
             // v172：生平入口（独立按钮，不冒泡——点击卡片本体仍是选/取消）
             h('button', { type: 'button', onClick: function (e) { e.stopPropagation(); setLoreData(loadLore()); setLoreIdx(i); },
-              title: '查看生平', style: { fontSize: 10, color: 'hsl(42 60% 60%)', marginTop: 3, background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline dotted', padding: 0 } },
-              '生平 ' + unlockedParts(name, loreData) + ' / ' + LORE_THRESHOLDS.length),
+              title: '查看生平（与该酒客同桌对局逐步解锁）', style: { fontSize: 10, color: 'hsl(42 60% 60%)', marginTop: 1, background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline dotted', padding: 0 } },
+              '生平' + unlockedParts(name, loreData) + '/' + LORE_THRESHOLDS.length),
             // v124：参数只读展示（滑条编辑已删，八 AI 用预设定值）——诚实/质疑/手牌上限
-            h('div', { style: { fontSize: 10, color: 'var(--c-accent)', marginTop: 3, fontFamily: 'monospace' } },
-              '诚实 ' + AI_PRESETS[i].honestChance + '% · 质疑 ' + AI_PRESETS[i].challengeChance + '% · 上限 ' + AI_PRESETS[i].maxCards + ' 张'),
+            // v175：参数压成短句一行（窄卡内原长句折行，"上限"被拆成"上/限"）；全称见悬停提示
+            h('div', { title: '诚实率 ' + AI_PRESETS[i].honestChance + '% · 质疑率 ' + AI_PRESETS[i].challengeChance + '% · 单次出牌上限 ' + AI_PRESETS[i].maxCards + ' 张',
+              style: { fontSize: 10, color: 'var(--c-accent)', marginTop: 2, fontFamily: 'monospace', whiteSpace: 'nowrap' } },
+              '诚实' + AI_PRESETS[i].honestChance + ' 质疑' + AI_PRESETS[i].challengeChance + ' 上限' + AI_PRESETS[i].maxCards),
           );
         }),
       ),
