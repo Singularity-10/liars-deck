@@ -202,7 +202,9 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
   const [aiSpeedTick, setAiSpeedTick] = useState(0); // v108：AI 节奏按钮文案刷新
   const [historyR, historyClosing] = useExitAnim(showHistory, 250);
   const [loreR, loreClosing] = useExitAnim(loreIdx !== null, 250);
-  const [selectedAIs, setSelectedAIs] = useState([0, 1, 2]);
+  // v177：固定对手——未固定（默认）= 每局随机；仅挑选界面点「确定」才落盘
+  const [selectedAIs, setSelectedAIs] = useState(loadFixedOpponents);
+  const [pickDraft, setPickDraft] = useState([]); // v177：挑选界面草稿——进来不预选，点确定才生效
   // 牌局音效偏好存 Sfx 'liar_sfx'——总闸关时不改子偏好，只执行静音，开闸按偏好恢复）
   const [soundOn, setSoundOn] = useState(function () { try { return localStorage.getItem('ld_sound_master') !== '0'; } catch (e) { return true; } });
   // v100：跳过惩罚动画偏好（轮盘演出压缩为直接显示结果）
@@ -290,17 +292,23 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
     return function () { clearTimeout(t); };
   }, []);
 
+  // v177：操作草稿而非生效名单；可不选（=随机）；满 3 时提示（右上角✕可腾位）
   const toggleAI = (idx) => {
-    if (selectedAIs.includes(idx)) {
-      if (selectedAIs.length > 1) setSelectedAIs(selectedAIs.filter(i => i !== idx));
-    } else if (selectedAIs.length < 3) {
-      setSelectedAIs([...selectedAIs, idx]);
-    }
+    if (pickDraft.includes(idx)) setPickDraft(pickDraft.filter(i => i !== idx));
+    else if (pickDraft.length < 3) setPickDraft([...pickDraft, idx]);
+    else { toast.info(t('ui.aiFullToast')); }
+  };
+  const confirmOpponents = function () {
+    setSelectedAIs(pickDraft);
+    try { pickDraft.length ? localStorage.setItem(FIXED_OPP_KEY, JSON.stringify(pickDraft)) : localStorage.removeItem(FIXED_OPP_KEY); } catch (e) {}
+    setSetupView('setup');
   };
 
   const handleStart = function (pm) {
-    var cfgs = selectedAIs.map(function (i) { return AI_PRESETS[i]; }); // v124：预设定值（滑条编辑已删）
-    onStart(diff, cfgs, selectedAIs, incRoulette, autoSort, 5, pm || playMode); //：上限锁定 5（设置开关已移除）；v113 玩法由模式选择弹层传入
+    // v177：固定的在前，其余每局随机补齐到 3（未固定=全随机）；引擎不改
+    var picks = pickOpponents(selectedAIs);
+    var cfgs = picks.map(function (i) { return AI_PRESETS[i]; }); // v124：预设定值
+    onStart(diff, cfgs, picks, incRoulette, autoSort, 5, pm || playMode); //：上限锁定 5（设置开关已移除）；v113 玩法由模式选择弹层传入
   };
 
   return h('div', {
@@ -372,19 +380,18 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
     },
       h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' } },
         h('h2', { style: { fontFamily: 'var(--font-title)', fontSize: 20, fontWeight: 'bold', color: 'var(--c-accent)' } }, '挑选对手'),
-        h('span', { style: { fontSize: 12, color: 'var(--c-text-dim)' } }, '已选 ' + selectedAIs.length + ' / 3')),
+        h('span', { style: { fontSize: 12, color: 'var(--c-text-dim)' } }, pickDraft.length ? '已选 ' + pickDraft.length + ' / 3' : '未选 = 每局随机')),
       h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, padding: '6px 2px 2px' } },
         AI_NAMES.map(function (name, i) {
-          var isSelected = selectedAIs.indexOf(i) >= 0;
+          var isSelected = pickDraft.indexOf(i) >= 0;
                     return h('button', {
             key: i,
             type: 'button',
             title: isSelected ? '已选 · 点击移出' : t('ui.pickAITip'),
             onClick: function () {
               // v124：参数编辑已删（八 AI 性格预设定值足够），点击=直接选/取消
-              if (isSelected) { toggleAI(i); }
-              else if (selectedAIs.length < 3) { toggleAI(i); }
-              else { toast.info(t('ui.aiFullToast')); } // P2-4：选满时明确告知（右上角✕可一键腾位）
+              // v177：满员提示与草稿判断都收进 toggleAI（此处原按生效名单判断——已固定 3 名后再进界面会点不动）
+              toggleAI(i);
             },
             style: {
               position: 'relative',
@@ -420,10 +427,10 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
           );
         }),
       ),
-      h('p', { style: { fontSize: 12, color: 'var(--c-text-dim)', textAlign: 'center', lineHeight: 1.5 } }, '选 1~3 名酒客同桌 · 点「生平」看档案'),
+      h('p', { style: { fontSize: 12, color: 'var(--c-text-dim)', textAlign: 'center', lineHeight: 1.5 } }, '点选 1~3 名固定为本局对手' + (pickDraft.length && pickDraft.length < 3 ? '，其余每局随机补齐' : '') + ' · 不选就是每局随机 3 名 · 点「生平」看档案'),
       h('button', { className: 'btn btn-primary', style: { width: '100%', borderRadius: '0.75rem', padding: '12px 0', fontSize: 14, justifyContent: 'center' },
-        onClick: function () { try { Sfx.play('uiClick'); } catch (e) {} setSetupView('setup'); } },
-        h(Icon.CheckCircle2, { size: 16 }), '确定 · ' + selectedAIs.length + ' 名对手'),
+        onClick: function () { try { Sfx.play('uiClick'); } catch (e) {} confirmOpponents(); } },
+        h(Icon.CheckCircle2, { size: 16 }), pickDraft.length ? '确定 · 固定这 ' + pickDraft.length + ' 名' : '确定 · 每局随机对手'),
     ),
 
     // ── v172：角色档案浮层 ──
@@ -527,8 +534,10 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
         }),
       ),
       // 酒客配置（仅单机）
-      !mpMode && h('button', { className: 'btn btn-outline', style: { width: '100%', justifyContent: 'center' }, onClick: function () { setSetupView('opponents'); try { Sfx.play('uiPanel'); } catch (e) {} } },
-        h(Icon.Users, { size: 14 }), selectedAIs.length + ' 名对手 · ' + selectedAIs.map(function (i) { return AI_NAMES[i]; }).join('、')),
+      !mpMode && h('button', { className: 'btn btn-outline', style: { width: '100%', justifyContent: 'center' }, onClick: function () { setPickDraft([]); setSetupView('opponents'); try { Sfx.play('uiPanel'); } catch (e) {} } },
+        h(Icon.Users, { size: 14 }), selectedAIs.length
+          ? '固定 ' + selectedAIs.length + ' 名 · ' + selectedAIs.map(function (i) { return AI_NAMES[i]; }).join('、') + (selectedAIs.length < 3 ? '（其余随机）' : '')
+          : '随机对手 · 每局随机 3 名酒客'),
       // 开始（单机=handleStart；联机=进大厅并携带玩法/难度）
       h('button', { className: 'btn btn-primary', style: { width: '100%', borderRadius: '0.75rem', padding: '13px 0', fontSize: 14, justifyContent: 'center', boxShadow: '0 4px 12px var(--c-danger-shadow)' }, onClick: function () { mpMode ? onMultiplayer(playMode, diff) : handleStart(playMode); } },
         h(Icon.Play, { size: 16 }), mpMode ? (playMode === 'dice' ? '进联机大厅 · 大话骰' : '进联机大厅 · 经典牌局') : (playMode === 'dice' ? '开始骰局' : t('ui.startGame'))),

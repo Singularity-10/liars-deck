@@ -139,3 +139,34 @@ function copyText(text) {
     }
   });
 }
+
+// ── v177：单机对手名单 ────────────────────────────────────────────────
+/**
+ * 单机对手名单：玩家固定的在前，其余从酒客池随机补齐到 want 名（不重复）。
+ * TA 规则："不选择就是随机，只有进了挑选界面点确定才固定"。
+ * @param {number[]} fixed 玩家固定的酒客索引（可空/含重复/越界，都会被清洗）
+ * @param {number} [want=3] 总人数
+ * @param {() => number} [rand=Math.random]
+ * @returns {number[]} 长度恒为 want（池子够时）
+ */
+function pickOpponents(fixed, want = 3, rand = Math.random) {
+  const n = AI_NAMES.length;
+  const seen = new Set();
+  const head = [];
+  (Array.isArray(fixed) ? fixed : []).forEach(function (i) {
+    if (Number.isInteger(i) && i >= 0 && i < n && !seen.has(i) && head.length < want) { seen.add(i); head.push(i); }
+  });
+  const pool = [];
+  for (let i = 0; i < n; i++) if (!seen.has(i)) pool.push(i);
+  while (head.length < want && pool.length) head.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+  return head;
+}
+
+const FIXED_OPP_KEY = 'ld_fixed_opponents';
+/** 读固定的酒客索引；从未固定（或存档损坏）= []（即随机） */
+function loadFixedOpponents() {
+  try {
+    const v = JSON.parse(localStorage.getItem(FIXED_OPP_KEY) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (e) { return []; }
+}
