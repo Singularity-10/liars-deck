@@ -3,15 +3,15 @@
  * 10-utils.js
  * 职责：基础设施层——toast 通知系统 + 用户账户/会话存储（含声誉系统）
  * 依赖：00-constants.js（USER_DB_KEY, SESSION_KEY）
- * 对外暴露：toast (info/success/warning/error), _tSubs,
- * hashPassword, genSalt, loadUsers, saveUsers, loadSession,
- * saveSession, clearSession, registerUser, loginUser,
+ * 对外暴露：toast (info/success/warning/error), _tSubs
+ * hashPassword, genSalt, loadUsers, saveUsers, loadSession
+ * saveSession, clearSession, registerUser, loginUser
  * getUser, updateReputation
  * 注：游戏域工具 12 个（shuffle/makePlayers/isHonest/loadStats…）已迁至
  * 20-engine.js（它们唯一消费者就是引擎）；ToastBox 组件在 50-components.js
- */
+   */
 
-// ── Toast 通知系统 ──────────────────────────────────────────────────
+// ── Toast 通知系统 ──
 
 let _tid = 0;
 let _tList = [];
@@ -36,14 +36,9 @@ const toast = {
   error: (m, o) => _addToast(m, 'error', o?.duration),
 };
 
-// 经典 script 下函数声明重复虽不报错，但两处维护必出分歧）
-
-// ── 用户账户系统（本地存储） ──────────────────────────────────────
-// 此处原为 const 重复声明，经典 script 全局作用域下直接 SyntaxError 白屏）
+// ── 用户账户系统（本地存储） ──
 
 async function hashPassword(password, salt) {
-  // 但本哈希只服务于本地账户口令（数据永不出设备，攻击者拿到的是整台机器），
-  // 加迭代拉伸收益≈0，维持现状；若未来口令数据上云，此处必须换 PBKDF2（≥10 万轮）。
   const enc = new TextEncoder();
   const buf = await crypto.subtle.digest('SHA-256', enc.encode(password + ':' + salt));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -110,9 +105,10 @@ function updateReputation(name, delta) {
   return users[name].reputation;
 }
 
-/** 剪贴板复制（修复预览 iframe 内复制失败）：
- * clipboard API 需要 secure context + Permissions Policy 授权，平台预览 iframe 常被拒。
- * 降级链：clipboard API → execCommand('copy')（用户手势内 iframe 可用）→ resolve(false) 由调用方提示。 */
+/** 剪贴板复制
+ * clipboard API 需要 secure context + Permissions Policy 授权，平台预览 iframe 常被拒
+  * 降级链：clipboard API → execCommand('copy')（用户手势内 iframe 可用）→ resolve(false) 由调用方提示
+   */
 function fallbackCopy(text) {
   try {
     var ta = document.createElement('textarea');
@@ -140,15 +136,13 @@ function copyText(text) {
   });
 }
 
-// ── v177：单机对手名单 ────────────────────────────────────────────────
+// ── 单机对手名单 ──
 /**
- * 单机对手名单：玩家固定的在前，其余从酒客池随机补齐到 want 名（不重复）。
- * TA 规则："不选择就是随机，只有进了挑选界面点确定才固定"。
  * @param {number[]} fixed 玩家固定的酒客索引（可空/含重复/越界，都会被清洗）
  * @param {number} [want=3] 总人数
- * @param {() => number} [rand=Math.random]
+ * @param { => number} [rand=Math.random]
  * @returns {number[]} 长度恒为 want（池子够时）
- */
+   */
 function pickOpponents(fixed, want = 3, rand = Math.random) {
   const n = AI_NAMES.length;
   const seen = new Set();

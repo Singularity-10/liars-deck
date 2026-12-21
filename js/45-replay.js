@@ -1,24 +1,20 @@
 /**
  * 45-replay.js — D1 对局回放
  * 职责：录制（动作日志 + RNG 磁带）→ 快照重建 → 回放查看器 UI → 回放码导入/导出
- * 依赖：00-constants（fmtTarget）、20-engine（wrappedReducer/INIT）、25-roles（ROLES）、
+ * 依赖：00-constants（fmtTarget）、20-engine（wrappedReducer/INIT）、25-roles（ROLES）
  * 40-components（h/useState/useEffect/useRef/Icon/Card）
- * 时机：必须在 40-components 之后、50-game 之前加载（覆写全局 wrappedReducer）
- *
  * ── 原理 ──
- * reducer 内部大量使用 Math.random（洗牌/事件掷骰/角色分配），纯 actionLog 无法重建状态。
- * 因此采用「动作日志 + RNG 磁带」：
- * 录制：仅在 wrappedReducer 执行窗口内捕获 Math.random 的返回序列（磁带）；
- * reducer 之外的调用（AI 决策、UI 动画）不捕获——AI 决策本身以 action 落日志，
- * 回放时无需重跑。
- * 回放：从 INIT 基座出发，按序重放日志中的 action，reducer 窗口内按序回吐磁带——
- * 代码路径与录制时完全一致，状态逐位一致。
- * 联机：录制数据存模块级变量、不进 st，广播/重连的 ...s 展开不会泄露；
- * SYNC_STATE（客户端接收权威状态）不记录；联机客户端整体关闭录制。
- *
+ * reducer 内部大量使用 Math.random（洗牌/事件掷骰/角色分配），纯 actionLog 无法重建状态
+ * 录制：仅在 wrappedReducer 执行窗口内捕获 Math.random 的返回序列（磁带）
+ * reducer 之外的调用（AI 决策、UI 动画）不捕获——AI 决策本身以 action 落日志
+ * 回放时无需重跑
+ * 回放：从 INIT 基座出发，按序重放日志中的 action，reducer 窗口内按序回吐磁带—
+ * 代码路径与录制时完全一致，状态逐位一致
+ * 联机：录制数据存模块级变量、不进 st，广播/重连的 ...s 展开不会泄露
+ * SYNC_STATE（客户端接收权威状态）不记录；联机客户端整体关闭录制
  * 对外暴露：Replay（录制器）、replayActionLabel / replayExportCode / replayImportCode /
  * replayBuildSnapshots（逻辑层）、ReplayView（回放查看器组件）
- */
+  */
 /** 回放数据包（replayExportCode 的 btoa 载荷；v 序列化版本号） */
 /**
  * @typedef {Object} ReplayData
@@ -26,11 +22,11 @@
  * @property {{ a: any, wt: number }[]} actions 录制的动作流（a=克隆 Action，wt=墙钟时刻）
  * @property {number[]} tape reducer 窗口内消耗的随机数序列
  * @property {{ [k: string]: any }} meta 对局元信息
- */
+  */
 
 'use strict';
 
-// ── 录制器 ──────────────────────────────────────────────────────────
+// ── 录制器 ──
 const Replay = {
   enabled: true,          // 由 50-game dispatch 包装层同步；replaying=true 时预取重放不录
   capture: false,         // 当前是否处于 reducer 执行窗口
@@ -55,11 +51,11 @@ Math.random = function () {
 };
 
 const _origWrapped = wrappedReducer;
-/** v95 审计注：回放覆写全局 wrappedReducer（加载序保证 50-game 拿到的是包装版） */
+ 
 // @ts-ignore —— 函数声明重绑定（录制窗口包装），回放机制核心
 wrappedReducer = function (st, act) {
   if (act.type === 'SYNC_STATE') return _origWrapped(st, act); // 客户端接收权威状态，不录
-  if (Replay.replaying) return _origWrapped(st, act); //：预取重放不录（否则回放记录多出幻影出牌）
+  if (Replay.replaying) return _origWrapped(st, act); // 预取重放不录
   if (!Replay.enabled) return _origWrapped(st, act);
   if (act.type === 'START' || act.type === 'RESTART') { Replay.actions = []; Replay.tape = []; }
   let cloned = null;
@@ -72,7 +68,7 @@ wrappedReducer = function (st, act) {
   return ns;
 };
 
-// ── 逻辑层 ──────────────────────────────────────────────────────────
+// ── 逻辑层 ──
 /** 步骤文案：动作类型 + 关键细节（出牌者名/张数/技能名） */
 const _REPLAY_ACT_NAMES = {
   START: '开局', RESTART: '重开一局', BEGIN_DEALING: '开始发牌', DEAL_COMPLETE: '发牌完成',
@@ -86,7 +82,7 @@ const _REPLAY_ACT_NAMES = {
  * @param {any} a
  * @param {GameState} stBefore
  * @returns {string}
- */
+  */
 function replayActionLabel(a, stBefore) {
   const base = _REPLAY_ACT_NAMES[a.type] || a.type;
   const nameOf = pid => {
@@ -122,12 +118,12 @@ function replayActionLabel(a, stBefore) {
   return detail ? base + ' · ' + detail : base;
 }
 
-/** 导出回放码：base64( encodeURIComponent(JSON) ) */
+/** 导出回放码：base64(encodeURIComponent0) */
 /**
  * 录制数据 → base64 回放码
  * @param {{ [k: string]: any }} [meta]
  * @returns {string}
- */
+  */
 function replayExportCode(meta) {
   const data = {
     v: 1,
@@ -143,7 +139,7 @@ function replayExportCode(meta) {
  * 回放码 → 数据包（校验失败抛错）
  * @param {string} str
  * @returns {ReplayData}
- */
+  */
 function replayImportCode(str) {
   const s = String(str || '').trim();
   let data = null;
@@ -159,7 +155,7 @@ function replayImportCode(str) {
  * 从 { actions, tape } 重建每一步快照（含初始态，长度 = 步数+1）
  * @param {ReplayData} data
  * @returns {GameState[]}
- */
+  */
 function replayBuildSnapshots(data) {
   const snaps = [INIT];
   let cur = INIT;
@@ -180,7 +176,7 @@ function replayBuildSnapshots(data) {
   return snaps;
 }
 
-// ── 回放查看器组件 ──────────────────────────────────────────────────
+// ── 回放查看器组件 ──
 const _REPLAY_PHASE_NAMES = {
   idle: '待开局', dealing: '发牌中', player_turn: '玩家回合', ai_turn: 'AI 回合',
   challenge_phase: '质疑阶段', roulette: '轮盘', reveal: '验牌', peek_phase: '亮牌阶段',
@@ -258,7 +254,7 @@ const ReplayView = function ({ data, onClose }) {
       });
       Replay.actions = save.actions; Replay.tape = save.tape;
       const done = () => { setCopied(true); setTimeout(() => setCopied(false), 1600); };
-      //：copyText 降级链，失败再弹 prompt 手动复制
+      // copyText 降级链，失败再弹 prompt 手动复制
       copyText(code).then(function (ok) {
         if (ok) done();
         else { window.prompt('复制以下回放码：', code); done(); }

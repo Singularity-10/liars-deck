@@ -1,7 +1,7 @@
 // @ts-nocheck
-// ═══ 牌桌视觉资产：Icon 图标库 / 纹章 ═══════════════════════════════════════════════════
+// ── 牌桌视觉资产：Icon 图标库 / 纹章 ──
 // 依赖：无前置依赖（React 已解构）
-// ── SVG 图标工具 ────────────────────────────────────────────────────
+// ── SVG 图标工具 ──
 const svgProps = (size = 20) => ({
   width: size,
   height: size,
@@ -154,7 +154,7 @@ const Icon = {
   Angel: (p) => h('svg', svgProps(p?.size), h('ellipse', { cx: 12, cy: 4, rx: 5, ry: 1.8, stroke: 'var(--c-accent-soft)' }), h('circle', { cx: 12, cy: 14.5, r: 5.5 }), h('path', { d: 'M7 11.5C5 10.8 3.6 9.2 3 7.2', stroke: 'hsl(190 75% 60%)' }), h('path', { d: 'M17 11.5c2-.7 3.4-2.3 4-4.3', stroke: 'hsl(190 75% 60%)' }), h('path', { d: 'M9.7 14c.4.7 1.1.7 1.5 0' }), h('path', { d: 'M12.8 14c.4.7 1.1.7 1.5 0' })),
   Demon: (p) => h('svg', svgProps(p?.size), h('path', { d: 'M8.7 9.6 4 3.8l6.2 2.2', stroke: 'var(--c-danger-bright)' }), h('path', { d: 'M15.3 9.6 20 3.8l-6.2 2.2', stroke: 'var(--c-danger-bright)' }), h('circle', { cx: 12, cy: 14.5, r: 5.5 }), h('path', { d: 'm9.5 13.8 1.9.8' }), h('path', { d: 'm14.5 13.8-1.9.8' }), h('path', { d: 'M10 16.6c1.1 1 2.9 1 4 0' })),
   Masks: (p) => h('svg', svgProps(p?.size), h('ellipse', { cx: 12, cy: 12, rx: 6.8, ry: 8.2, stroke: 'hsl(280 55% 68%)' }), h('ellipse', { cx: 9, cy: 10.3, rx: 1.8, ry: 1.2, fill: 'hsl(280 60% 55% / 0.5)', stroke: 'none' }), h('ellipse', { cx: 15, cy: 10.3, rx: 1.8, ry: 1.2, fill: 'hsl(280 60% 55% / 0.5)', stroke: 'none' }), h('path', { d: 'M9 15.5c1.8 1.6 4.2 1.6 6 0' })),
-  // ── AI 人格纹章（索引对应 AI_NAMES）──
+  // ── AI 人格纹章（索引对应 AI_NAMES） ──
   CrestJack: (p) => h('svg', svgProps(p?.size), h('path', { d: 'M4.5 11.5Q12 2.5 19.5 11.5' }), h('path', { d: 'M3 11.5h18' }), h('path', { d: 'M7 14c.3 3.8 2.3 6.2 5 6.2s4.7-2.4 5-6.2' }), h('circle', { cx: 15, cy: 15.5, r: 1, fill: 'currentColor', stroke: 'none' }), h('circle', { cx: 9, cy: 15.5, r: 2 }), h('path', { d: 'M7.4 13.8 14.5 10.8' })),
   CrestTom: (p) => h('svg', svgProps(p?.size), h('path', { d: 'M3.5 14.5h8.6v1.4a4.3 3.2 0 01-8.6 0z' }), h('path', { d: 'M12 15.2 19.5 9.8' }), h('path', { d: 'M14.5 6.2c1.3-.9 1.3-2.2 0-3.1M18 4.6c.9-.7.9-1.7 0-2.4' })),
   CrestMary: (p) => h('svg', svgProps(p?.size), h('path', { d: 'M5 3.5 17.5 16' }), h('path', { d: 'M19 3.5 6.5 16' }), h('path', { d: 'M15.2 18.2l3-3M8.8 18.2l-3-3' }), h('path', { d: 'M14 20.5l2.4-2.4M10 20.5l-2.4-2.4' })),
@@ -168,7 +168,7 @@ const Icon = {
     h('path', { d: 'M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01' }),
     h('path', { d: 'M6 14h.01M9 14h.01M12 14h.01M15 14h.01M18 14h.01' }),
     h('path', { d: 'M8 16.5h8', strokeWidth: 1.8 })),
-  // ── v110 表情快捷互动（8 个线条表情，气泡渲染用）──
+  // ── v110 表情快捷互动（8 个线条表情，气泡渲染用） ──
   EmoteSmirk: (p) => h('svg', svgProps(p?.size),
     h('circle', { cx: 12, cy: 12, r: 9 }),
     h('circle', { cx: 8.6, cy: 9.8, r: 1, fill: 'currentColor', stroke: 'none' }),

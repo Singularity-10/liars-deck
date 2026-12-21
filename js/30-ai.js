@@ -3,25 +3,25 @@
  * 职责：AI 出牌决策与质疑决策
  * 依赖：00-constants.js（AI_PRESETS, AI_NAMES）
  * 对外暴露：aiPlay, aiChallenge
- */
+  */
 
-// ── AI 出牌逻辑 ──────────────────────────────────────────────────────
+// ── AI 出牌逻辑 ──
 
 /**
- * B1 人格 + 局势动态修正（纯函数）
+ * 人格 + 局势动态修正（纯函数）
  * ctx: { persona, handCount, aliveCount, round, lastCaught, claimCnt, luck }
- * 返回 { honestAdj, challengeAdj, maxCardsAdj }（ 移除 noChallenge）
+ * 返回 { honestAdj, challengeAdj, maxCardsAdj }（移除 noChallenge）
  * - 通用局势：手牌>5 激进 / 手牌<3 保守；存活≤2 残局保守；上轮被抓 +10% 质疑率
  * - lucky：手气好豪赌 / 手气差保守
  * - observer：前 3 轮观察，之后激进
  * - berserker：永不质疑 + 出牌张数上浮
  * - stalker：盯紧连续多张出牌者
- */
+  */
 /**
- * B1 动态人格修正层：基于局势（手牌数/存活数/被前次抓包/吹牌率）调整基础参数
+ * 动态人格修正层：基于局势（手牌数/存活数/被前次抓包/吹牌率）调整基础参数
  * @param {{ persona?: string|null, round?: number, handCount?: number, aliveCount?: number, lastCaught?: boolean, bluffRate?: number|null, claimCnt?: number, luck?: number }} [ctx]
  * @returns {{ honestAdj: number, challengeAdj: number, maxCardsAdj: number }}
- */
+  */
 function personaMods(ctx) {
   const m = { honestAdj: 0, challengeAdj: 0, maxCardsAdj: 0 };
   const persona = ctx?.persona, round = ctx?.round || 1;
@@ -39,7 +39,7 @@ function personaMods(ctx) {
     if (round <= 3) { m.challengeAdj -= 0.15; m.honestAdj += 0.10; }
     else { m.challengeAdj += 0.15; m.honestAdj -= 0.05; }
   } else if (persona === 'berserker') {
-    m.maxCardsAdj += 2; //：移除 noChallenge（疯刀疤恢复质疑能力，胜率垫底主因）
+    m.maxCardsAdj += 2; // 移除 noChallenge（疯刀疤恢复质疑能力，胜率垫底主因）
   } else if (persona === 'stalker') {
     const cc = ctx?.claimCnt || 0;
     if (cc >= 3) m.challengeAdj += 0.25;
@@ -55,9 +55,9 @@ function personaMods(ctx) {
  * @param {string} personality - 'conservative' | 'aggressive' | 'impatient' | 'custom'
  * @param {Object} cfg - 自定义配置（仅当 personality='custom' 时使用）
  * @param {Object} opts - 局面透传：noise/maxPlay/persona/round/aliveCount/lastCaught/frozen/blind
- *                       frenzy（v83：狂化轮 J 万能失效，与引擎 isHonest 第三参口径对齐）
+ * frenzy
  * @returns {Object} { cards: 选出的牌数组, honest: boolean }
- */
+  */
 /**
  * AI 出牌决策：按人格参数（诚实率/张数区间）+ 动态修正 + 噪声选牌
  * @param {Card[]} hand
@@ -66,7 +66,7 @@ function personaMods(ctx) {
  * @param {AIConfig|null} [cfg]
  * @param {{ skillBuff?: boolean, aliveCount?: number, round?: number, persona?: string|null, lastCaught?: boolean, bluffRate?: number|null, fearShots?: number, blind?: boolean, frozen?: string[], frenzy?: boolean, noise?: number, maxPlay?: number }} [opts]
  * @returns {{ cards: Card[], honest: boolean|undefined }} honest=undefined 表示由策略层按概率事后判定
- */
+  */
 function aiPlay(hand, target, personality, cfg, opts = {}) {
   // 长夜盲打：看不到自己的手牌，从可出牌中随机选 1~2 张
   const frozenSet = new Set(opts.frozen || []);
@@ -76,7 +76,7 @@ function aiPlay(hand, target, personality, cfg, opts = {}) {
     return { cards: shuffle([...avail]).slice(0, n), honest: undefined };
   }
   hand = avail;
-  // 降级为纯谎牌弹药；否则 AI 会把必判谎的 J 当安全牌打出，主动送头上轮盘。
+  // 降级为纯谎牌弹药
   const fz = !!opts.frenzy;
   // 解析参数
   const params = (() => {
@@ -97,11 +97,11 @@ function aiPlay(hand, target, personality, cfg, opts = {}) {
   })();
 
   // 动态调整 honestChance：手牌中"可诚实"牌（目标 suit + J，狂化轮 J 除外）占比越高，越倾向诚实
-  const usableAsHonest = hand.filter(c => ((target || 'A').includes(c.suit) || (!fz && c.suit === 'J')) && c.mod === 'normal').length; // A3 双色
+  const usableAsHonest = hand.filter(c => ((target || 'A').includes(c.suit) || (!fz && c.suit === 'J')) && c.mod === 'normal').length; // 双色
   const targetRatio = hand.length ? usableAsHonest / hand.length : 0;
   // 中位 0.35 上下浮动，最高 ±0.3，钳制在 [0.05, 0.95]
   const honestMod = (targetRatio - 0.35) * 0.6;
-  // B1 人格+局势修正（手气 luck 复用 targetRatio：手牌可诚实比例高 = 手气好）
+  // 人格+局势修正（手气 luck 复用 targetRatio：手牌可诚实比例高 = 手气好）
   const mods = personaMods({
     persona: opts?.persona,
     handCount: hand.length,
@@ -113,7 +113,7 @@ function aiPlay(hand, target, personality, cfg, opts = {}) {
   const dynamicHonest = Math.max(0.05, Math.min(0.95, params.honestChance + honestMod + mods.honestAdj));
 
   // 分类手牌（狂化轮：J 不计入 demons/angelsHonest 的诚实面——打出即判谎）
-  const honest = hand.filter(c => (target || 'A').includes(c.suit) && c.mod === 'normal'); // A3 双色
+  const honest = hand.filter(c => (target || 'A').includes(c.suit) && c.mod === 'normal'); // 双色
   const jokers = hand.filter(c => c.suit === 'J' && c.mod === 'normal');
   const demons = hand.filter(c => ((target || 'A').includes(c.suit) || (!fz && c.suit === 'J')) && c.mod === 'demon');
   const angelsHonest = hand.filter(c => ((target || 'A').includes(c.suit) || (!fz && c.suit === 'J')) && c.mod === 'angel');
@@ -127,7 +127,7 @@ function aiPlay(hand, target, personality, cfg, opts = {}) {
   const pool = [...honest, ...(fz ? [] : jokers), ...demons, ...angelsHonest];
 
   // 计算本次出牌数量（随机在 minCards ~ maxCards 之间）
-  // AI 遵守全局出牌张数上限；B1：人格可上浮 maxCards（疯刀疤）
+  // AI 遵守全局出牌张数上限
   const maxPlay = Math.max(1, Math.min(5, opts?.maxPlay ?? 5));
   const maxC = Math.max(params.minCards, Math.min(maxPlay, params.maxCards + mods.maxCardsAdj));
   const cnt = (p) => Math.min(
@@ -136,7 +136,6 @@ function aiPlay(hand, target, personality, cfg, opts = {}) {
   );
 
   // 根据诚实概率决定是否诚实出牌；difficulty noise 失误率可能反向决策
-  // （反向不可执行时自动落回原分支，不会出非法牌）
   const noise = opts?.noise || 0;
   let wantHonest = Math.random() < dynamicHonest;
   if (noise > 0 && Math.random() < noise) wantHonest = !wantHonest;
@@ -155,11 +154,11 @@ function aiPlay(hand, target, personality, cfg, opts = {}) {
     return { cards: pool.slice(0, cnt(pool)), honest: true };
   }
 
-  // 彻底没牌，出任意一张（几乎不可能发生）
+  // 彻底没牌，出任意一张
   return { cards: junk.slice(0, 1), honest: false };
 }
 
-// ── AI 质疑逻辑 ──────────────────────────────────────────────────────
+// ── AI 质疑逻辑 ──
 
 /**
  * 根据当前局面决定是否质疑
@@ -170,7 +169,7 @@ function aiPlay(hand, target, personality, cfg, opts = {}) {
  * @param {string} personality - AI 性格
  * @param {Object} cfg - 自定义配置
  * @returns {boolean} 是否质疑
- */
+  */
 /**
  * AI 质疑决策：基础质疑率 × 难度/张数/画像修正 → 概率判定
  * @param {number} claimCnt 声称张数
@@ -182,7 +181,7 @@ function aiPlay(hand, target, personality, cfg, opts = {}) {
  * @param {number} [noise]
  * @param {{ persona?: string|null, lastCaught?: boolean, bluffRate?: number|null }} [ctx]
  * @returns {boolean} true=质疑
- */
+  */
 function aiChallenge(claimCnt, targetHandSize, round, diff, personality, cfg, noise = 0, ctx = {}) {
   // 基础质疑率
   let rate;
@@ -204,9 +203,9 @@ function aiChallenge(claimCnt, targetHandSize, round, diff, personality, cfg, no
   // 后期回合更谨慎
   if (round >= 4) rate -= 0.1;
 
-  // B1 人格+局势修正（stalker 的 claimCnt 已有上方通用分支，此处叠加动态层）
+  // 人格+局势修正（stalker 的 claimCnt 已有上方通用分支，此处叠加动态层）
   rate += personaMods({ ...ctx, claimCnt }).challengeAdj;
-  // B2 对手画像：对手历史吹牌率越高越爱质疑（方向文档公式）
+  // 对手画像：对手历史吹牌率越高越爱质疑（方向文档公式）
   if (typeof ctx.bluffRate === 'number' && ctx.bluffRate >= 0) {
     rate += (ctx.bluffRate - 0.5) * 0.3;
   }
@@ -224,20 +223,20 @@ const AI_NOISE = {
   hard: { play: 0, challenge: 0 },
 };
 
-// ── C2：AI 抉择决策 ─────────────────────────────────────────────
+// ── AI 抉择决策 ──
 // 冒险度（按 B1 人格 + 基础 AI）：疯刀疤最浪、铁手最稳；选择 risk 1 选项的概率
 const AI_CHOICE_RISK = { lucky: 0.6, observer: 0.3, berserker: 0.9, stalker: 0.7 };
 
 /**
  * AI 对抉择事件自动选择（host 端代发 EVENT_CHOICE）
  * @returns choice.id
- */
+  */
 /**
  * AI 抉择事件选择：按人格风险偏好加权随机
  * @param {EventDef} ev
  * @param {Player|null} aiPlayer
  * @returns {string} choiceId
- */
+  */
 function aiPickChoice(ev, aiPlayer) {
   const risk = AI_CHOICE_RISK[(aiPlayer && aiPlayer.persona) || ''] ?? 0.45;
   const options = ev.choices || [];
@@ -250,15 +249,14 @@ function aiPickChoice(ev, aiPlayer) {
   return (safe.length ? safe : options)[Math.floor(Math.random() * (safe.length ? safe.length : options.length))].id;
 }
 
-// ── v110 表情互动：AI 反应决策 ───────────────────────────────────────
+// ── v110 表情互动：AI 反应决策 ──
 
 /**
- * v110 AI 表情反应：玩家发表情后，AI 按局势+人格决定是否回应、回什么。
  * ctx: { persona, wasLastBluff(该AI最近一次出牌撒谎), wasCaught(该AI最近被抓包), bluffRate }
  * @param {string} emoteId 玩家发出的表情 id（EMOTE_LIST 中的 id）
  * @param {{ persona?: string|null, wasLastBluff?: boolean, wasCaught?: boolean }} [ctx]
  * @returns {string|null} AI 回应的表情 id，null = 不回应
- */
+  */
 function aiReactToEmote(emoteId, ctx = {}) {
   const P = ctx.persona || null;
   // 人格倾向修正：berserker 更容易上头回应，observer 冷眼旁观
@@ -291,17 +289,17 @@ function aiReactToEmote(emoteId, ctx = {}) {
   return cands[cands.length - 1][0];
 }
 
-// ── v111 大话骰：AI 叫点与叫开决策 ───────────────────────────────────
+// ── v111 大话骰：AI 叫点与叫开决策 ──
 
 /**
- * AI 骰子叫点：基于自家骰点统计 + 全场期望，人格加成虚叫倾向。
+ * AI 骰子叫点：基于自家骰点统计 + 全场期望，人格加成虚叫倾向
  * @param {number[]} dice 自家骰点数组
  * @param {{count:number,face:number,pid:number}|null} lastBid 当前叫点（null=任意起叫）
  * @param {number} aliveCount 存活人数（全场骰总数 = aliveCount*5）
  * @param {string} personality
  * @param {Object|null} cfg 自定义配置
  * @returns {{count:number, face:number}} 合法叫点
- */
+  */
 function aiDiceBid(dice, lastBid, aliveCount, personality, cfg) {
   const totalDice = aliveCount * 5;
   const cnt = {}; DICE_FACES.forEach(f => cnt[f] = 0);
@@ -323,7 +321,7 @@ function aiDiceBid(dice, lastBid, aliveCount, personality, cfg) {
   const cands = [];
   for (let f = lastBid.face + 1; f <= 6; f++) cands.push({ count: lastBid.count, face: f, stock: cnt[f] });
   if (lastBid.count < totalDice) cands.push({ count: lastBid.count + 1, face: best, stock: cnt[best] });
-  if (!cands.length) return { count: lastBid.count + 1, face: best }; // 兜底（理论不可达）
+  if (!cands.length) return { count: lastBid.count + 1, face: best }; // 兜底
   // aggressive/impatient 偶尔虚加一档吹一把（人格 bluff 倾向）
   const bluffRate = personality === 'impatient' ? 0.18 : personality === 'aggressive' ? 0.12 : personality === 'berserker' ? 0.22 : 0.05;
   const stock0 = cands[0].stock;
@@ -340,9 +338,9 @@ function aiDiceBid(dice, lastBid, aliveCount, personality, cfg) {
 }
 
 /**
- * AI 骰子叫开判断：lastBid.count vs 自家存货 + 剩余期望，带难度噪声与人格偏好。
+ * AI 骰子叫开判断：lastBid.count vs 自家存货 + 剩余期望，带难度噪声与人格偏好
  * @returns {boolean} true = 叫开
- */
+  */
 function aiDiceCallOpen(dice, lastBid, aliveCount, personality, cfg, noise = 0) {
   if (!lastBid) return false;
   const totalDice = aliveCount * 5;

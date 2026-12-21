@@ -1,12 +1,12 @@
 // @ts-nocheck
 /**
  * 28-llm.js
- * 职责：LLM AI 适配层（ 副本）——GLM-4-Flash 起步，浏览器直连
+ * 职责：LLM AI 适配层（副本）——GLM-4-Flash 起步，浏览器直连
  * 依赖：10-utils.js（无硬依赖，纯 fetch）
  * 对外暴露：LlmAI.enabled / decidePlay / decideChallenge / testConn / getConfig / setConfig
  * 设计：超时 10s + 解析重试 1 次 + 任何失败回落本地规则 AI（调用方传 fallback），对局永不中断
  * 联机：仅单机模式启用（50-game 侧判断），Key 存本机 localStorage 不上传
- */
+  */
 
 const LlmAI = (() => {
   const K_KEY = 'liar_glm_key';
@@ -37,7 +37,7 @@ const LlmAI = (() => {
     const { key, model } = getConfig();
     if (!key) throw new Error('no key');
     const ctrl = new AbortController();
-    // 放宽：思考模型 90s / 普通 30s（TA 授权取消紧时限，完整思考优先）
+    // 放宽：思考模型 90s / 普通 30s
     const timer = setTimeout(() => ctrl.abort(), model.indexOf('z1') >= 0 ? 90000 : 30000);
     try {
       const res = await fetch(ENDPOINT, {
@@ -76,7 +76,7 @@ const LlmAI = (() => {
     return j;
   }
 
-  // ── Prompt 构建 ────────────────────────────────────────────────────
+  // ── Prompt 构建 ──
 
   function personaLine(ai) {
     const names = { lucky: '手气玩家：爱吹自己运气好', observer: '观察者：先观察后出手', berserker: '莽夫：很少质疑，出牌凶悍', stalker: '猎手：盯紧出牌多的人', custom: '自定义性格' };
@@ -84,7 +84,7 @@ const LlmAI = (() => {
     return (ai.persona && names[ai.persona]) || names2[ai.personality] || '普通酒馆骗子';
   }
 
-  // v173：角色档案注入——只喂玩家已解锁的生平（未解锁不进 prompt，防 LLM 剧透）
+  // 角色档案注入——只喂玩家已解锁的生平（未解锁不进 prompt，防 LLM 剧透）
   function personaBlock(ai) {
     const L = (typeof CHAR_LORE !== 'undefined' && CHAR_LORE[ai.name]) || null;
     if (!L) return '';
@@ -111,7 +111,7 @@ const LlmAI = (() => {
     const lc = st.lastClaim;
     const lcLine = lc ? '（上一手：' + (st.players.find(function (p) { return p.id === lc.playerId; }) || {}).name + ' 声明了 ' + lc.count + ' 张 ' + (lc.suit === 'J' ? 'J' : lc.suit) + '）' : '（你是本轮第一个出牌者）';
     const sys = SYSTEM_BASE + '\n你的性格：' + personaLine(ai) + '。' + personaBlock(ai) + '\n你的名字：' + ai.name + '。';
-    const fz = !!st.frenzy; // 狂化轮：J 万能失效（v83 与引擎口径对齐）
+    const fz = !!st.frenzy; // 狂化轮：J 万能失效
     const usr = '当前目标牌面：' + (target || 'A') + '。\n'
       + '你的手牌（索引:牌）：' + fmtHand(ai.hand, frozenSet, fz) + '。\n'
       + '场上：' + others + '。' + lcLine + ' 回合数：' + st.round + '。\n'
@@ -121,7 +121,7 @@ const LlmAI = (() => {
     return [{ role: 'system', content: sys }, { role: 'user', content: usr }];
   }
 
-  // 质疑纪律：按人格注入差异化质疑倾向（修复 LLM 次次质疑的对齐偏差）
+  // 质疑纪律：按人格注入差异化质疑倾向
   function challengeDiscipline(ai) {
     const byPersona = {
       berserker: '你几乎从不质疑（<10%）——你信奉"让子弹证明一切"，除非对方把牛皮吹上了天。',
@@ -165,7 +165,7 @@ const LlmAI = (() => {
     return [{ role: 'system', content: sys }, { role: 'user', content: usr }];
   }
 
-  // ── 决策入口（含降级） ─────────────────────────────────────────────
+  // ── 决策入口（含降级） ──
   function sayBubble(name, say) {
     if (!say || typeof say !== 'string') return;
     try { toast.info(name + '：" ' + say.slice(0, 30) + ' "'); } catch (e) {}
@@ -174,7 +174,7 @@ const LlmAI = (() => {
   // 思考日志：最近 60 条； 持久化 localStorage（liar_think_log，随存档导出/导入走）
   const LOG_KEY = 'liar_think_log';
   const LOG_MAX = 60;
-  const THOUGHT_CAP = 2000; // 单条思考截断上限（ 放宽：500 字导致日志大面积截断）
+  const THOUGHT_CAP = 2000; // 单条思考截断上限（放宽：500 字导致日志大面积截断）
   let logArr = (function () {
     try { const a = JSON.parse(localStorage.getItem(LOG_KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; }
   })();
@@ -272,7 +272,7 @@ const LlmAI = (() => {
   function dedup(key, run) {
     if (inflight.has(key)) return inflight.get(key);
     const p = run();
-    //：完成后保留 8s 供正式调用命中预取结果；签名含局面快照，过期局面不会误命中
+    // 完成后保留 8s 供正式调用命中预取结果；签名含局面快照，过期局面不会误命中
     const del = function () { inflight.delete(key); };
     p.then(function () { setTimeout(del, 8000); }, function () { setTimeout(del, 8000); });
     inflight.set(key, p);

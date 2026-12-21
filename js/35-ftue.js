@@ -1,14 +1,14 @@
 // @ts-nocheck
 /**
  * 35-ftue.js — 首遇即教（FTUE: First-Time User Experience）
- * 职责：新玩家首次遭遇关键机制时，给一条一次性说明；localStorage 跨局去重，
- *       同一状态切片最多弹 1 条（一次一条不轰炸，下个切片再弹下一条）
+ * 职责：新玩家首次遭遇关键机制时，给一条一次性说明；localStorage 跨局去重
+ * 同一状态切片最多弹 1 条（一次一条不轰炸，下个切片再弹下一条）
  * 依赖：10-utils.js (toast)、25-roles.js (roleOf)
- * 对外暴露：ftueCheck(st)（50-game 渲染层在 st 变化时调用，内部自带去重与节流）、
- *       __ftueReset()（测试钩子：清空内存态与持久化标记）
- * 设计：回放走独立 ReplayView 快照流不经过本检测；观战（spectateId≠null）不弹；
- *       单机/联机通用（基于 st 字段判定）。
- */
+ * 对外暴露：ftueCheck(st)（50-game 渲染层在 st 变化时调用，内部自带去重与节流）
+ * __ftueReset（测试钩子：清空内存态与持久化标记）
+ * 设计：回放走独立 ReplayView 快照流不经过本检测；观战（spectateId≠null）不弹
+ * 单机/联机通用（基于 st 字段判定）
+  */
 
 const FTUE_KEY = 'liars_ftue_seen_v1';
 
@@ -58,7 +58,7 @@ const FTUE_NODES = [
   },
 ];
 
-// ── 去重存储（localStorage 跨局持久；不可用时退化为内存态） ──────────
+// ── 去重存储（localStorage 跨局持久；不可用时退化为内存态） ──
 let _seen = null;
 function ftueSeenSet() {
   if (_seen) return _seen;
@@ -71,11 +71,11 @@ function ftueMark(id) {
   try { localStorage.setItem(FTUE_KEY, JSON.stringify([...ftueSeenSet()])); } catch (e) {}
 }
 
-// ── 检测入口：同一状态切片只跑一次；观战不参与 ────────────────────
+// ── 检测入口：同一状态切片只跑一次；观战不参与 ──
 let _lastTick = null;
 function ftueCheck(st) {
   if (!st || !st.players || st.spectateId != null) return; // 观战/回放视角不弹
-  if (st.phase === 'idle') return; // v118：空局（骰局开局时牌局被 RESET）不弹牌局教学
+  if (st.phase === 'idle') return; // 空局（骰局开局时牌局被 RESET）不弹牌局教学
   if (_lastTick === st) return; // 引用锁：同一切片（其他 UI state 变化引起的重渲染）不重复检测
   _lastTick = st;
   const me = st.players.find(p => p.isHuman && p.isLocal);

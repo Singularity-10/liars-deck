@@ -1,7 +1,7 @@
-// 36-lore.js — 角色档案（v172）：8 名酒客的身世，逐段随对局解锁
+// 36-lore.js — 角色档案：8 名酒客的身世，逐段随对局解锁
 // 解锁口径：与该 AI 同桌打完一场经典牌局计 1 场；阈值 [1, 2, 5, 10] 场
 // 存档：localStorage ld_lore = { 计数: {名字: 场数}, 版本: 1 }
-// 局内带出（v173）：只引用玩家已解锁的段落——未解锁不剧透
+// 局内带出：只引用玩家已解锁的段落——未解锁不剧透
 
 const LORE_THRESHOLDS = [1, 2, 5, 10]; // 第 N 段需要的累计场次
 
@@ -107,7 +107,7 @@ function loadLore() {
 }
 function saveLore(d) { try { localStorage.setItem(LORE_KEY, JSON.stringify(d)); } catch (e) {} }
 
-/** 已解锁段数（0~4） */
+/** 已解锁段数 */
 function unlockedParts(name, lore) {
   const g = ((lore || loadLore()).games || {})[name] || 0;
   let n = 0;
@@ -116,18 +116,17 @@ function unlockedParts(name, lore) {
 }
 
 /**
- * 对局状态里的 AI 名单（记账口径的唯一实现）。
- * 注意：引擎建局时玩家对象只有 isHuman（isAI 已被转换掉）——绝不能用 p.isAI 过滤（v172 教训：恒空）
+ * 对局状态里的 AI 名单（记账口径的唯一实现）
  * @param {{players: Array}} st
- */
+  */
 function aiNamesInState(st) {
   return (st && st.players ? st.players : []).filter(function (p) { return !p.isHuman; }).map(function (p) { return p.name; });
 }
 
 /**
- * 一局经典牌局结束记账：同桌 AI 各 +1 场。
+ * 一局经典牌局结束记账：同桌 AI 各 +1 场
  * @returns {Array} 新跨过的解锁 [{name, part}]（供 toast）
- */
+  */
 function recordLoreGame(aiNames) {
   const d = loadLore();
   const crossed = [];
@@ -151,7 +150,7 @@ function loreNextGap(name) {
   return 0;
 }
 
-// ── v173：局内台词（A 档人设）────────────────────────────────────────
+// ── 局内台词（A 档人设） ──
 // 结构：每角色 5 类台词；need = 需解锁到第几段才可用（0=通用口吻，>0=引用已解锁生平）
 // 铁律：未解锁的段落绝不出现——pickLine 按 need<=已解锁段数 过滤
 const CHAR_LINES = {
@@ -198,12 +197,12 @@ const CHAR_LINES = {
 };
 
 /**
- * 取一条台词：只用已解锁段落的条目，本局内同句不重复。
+ * 取一条台词：只用已解锁段落的条目，本局内同句不重复
  * @param {string} name AI 名
  * @param {'greet'|'pressed'|'win'|'lose'} kind
  * @param {Set<string>} used 本局已用集合（调用方持有，跨触发去重）
  * @returns {string|null}
- */
+  */
 function pickLine(name, kind, used) {
   const L = CHAR_LINES[name]; if (!L || !L[kind]) return null;
   const got = unlockedParts(name);
@@ -214,7 +213,7 @@ function pickLine(name, kind, used) {
   return it.text;
 }
 
-// ── v174：对局模式预设（唯一事实源；设置屏只负责写入，各模块照旧读各自的键）────
+// ── 对局模式预设（唯一事实源；设置屏只负责写入，各模块照旧读各自的键） ──
 // fast 快速 / standard 标准 / immersive 沉浸；未设置 = standard
 const PLAY_MODE_KEY = 'ld_play_mode';
 const PLAY_MODE_PRESETS = {
@@ -232,5 +231,5 @@ function playModePreset(m) { return PLAY_MODE_PRESETS[m || readPlayMode()] || PL
 
 /**
  * 台词密度系数：由当前模式预设决定（快速 0.25 / 标准 0.6 / 沉浸 1）
- */
+  */
 function chatterScale() { return playModePreset().chatter; }

@@ -1,7 +1,7 @@
 // @ts-nocheck
-// ═══ 酒馆音效系统 ═══════════════════════════════════════════════════
+// ── 酒馆音效系统 ──
 // 依赖：无前置依赖
-// ── 酒馆音效系统（IIFE） ──────────────────────────────────────────
+// ── 酒馆音效系统（IIFE） ──
 const TAVERN_LINES = [
   'Another round of ale over here!', 'Did you see that last hand? Unbelievable.',
   "I swear he's bluffing again.", 'Three kings? No way that is real.',
@@ -24,7 +24,7 @@ const TavernAudio = (() => {
   function ensureCtx() {
     if (!ctx) {
       ctx = new(window.AudioContext || window.webkitAudioContext)();
-      // v106：主总线加 DynamicsCompressor（阈值 -18/knee 12/ratio 5）——多层氛围声叠加时防削波爆音
+      // 主总线加 DynamicsCompressor（阈值 -18/knee 12/ratio 5）——多层氛围声叠加时防削波爆音
       let comp = null;
       try {
         comp = ctx.createDynamicsCompressor();
@@ -232,7 +232,7 @@ const TavernAudio = (() => {
 
   function start() {
     if (_playing) return;
-    try { if (localStorage.getItem('ld_sound_master') === '0') return; } catch (e) {} // v86：音效总闸关闭时对局进局 startMusic 也被拦截（刷新后同样生效）
+    try { if (localStorage.getItem('ld_sound_master') === '0') return; } catch (e) {} // 音效总闸关闭时对局进局 startMusic 也被拦截（刷新后同样生效）
     try {
       ensureCtx();
       if (ctx.state === 'suspended') { ctx.resume(); }
@@ -286,7 +286,7 @@ const Sfx = (() => {
       try { ctx = new(window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
       master = ctx.createGain();
       master.gain.value = 0.4;
-      // v106：Sfx 总线同样挂压缩器，重音效（shot/win 琶音）叠加时防削波
+      // Sfx 总线同样挂压缩器，重音效（shot/win 琶音）叠加时防削波
       let comp = null;
       try {
         comp = ctx.createDynamicsCompressor();
@@ -333,10 +333,10 @@ const Sfx = (() => {
     safe: function () { tone(880, 0.08, 'sine', 0.08); },           // 存活轻响
     win: function () { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.13)); }, // 胜利琶音
     lose: function () { [440, 349, 262].forEach((f, i) => tone(f, 0.3, 'sine', 0.12, i * 0.16)); },           // 失败下行
-    hammer: function () { // v169：击锤后拉——金属"咔哒"两声（低频敲击+轻回响）
+    hammer: function () { // 击锤后拉——金属"咔哒"两声（低频敲击+轻回响）
       tone(210, 0.05, 'square', 0.12); tone(120, 0.09, 'triangle', 0.10, 0.06);
     },
-    diceShake: function () { // v169：摇盅——带通噪声三段沙沙
+    diceShake: function () { // 摇盅——带通噪声三段沙沙
       for (let i = 0; i < 3; i++) {
         const t = ctx.currentTime + i * 0.16;
         const len = Math.floor(ctx.sampleRate * 0.1);
@@ -350,13 +350,13 @@ const Sfx = (() => {
         src.connect(bp); bp.connect(g); g.connect(master); src.start(t);
       }
     },
-    diceLand: function () { // v169：落盅——低频闷响
+    diceLand: function () { // 落盅——低频闷响
       tone(130, 0.16, 'sine', 0.22, 0, 60); tone(85, 0.1, 'triangle', 0.14, 0.02);
     },
-    diceBid: function () { // v169：叫点——木敲两声
+    diceBid: function () { // 叫点——木敲两声
       tone(340, 0.05, 'triangle', 0.10); tone(300, 0.06, 'triangle', 0.09, 0.07);
     },
-    diceOpen: function () { // v169：开盅提起——噪声上行扫频
+    diceOpen: function () { // 开盅提起——噪声上行扫频
       const t = ctx.currentTime;
       const len = Math.floor(ctx.sampleRate * 0.22);
       const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -369,22 +369,22 @@ const Sfx = (() => {
       const g = ctx.createGain(); g.gain.value = 0.14;
       src.connect(bp); bp.connect(g); g.connect(master); src.start(t);
     },
-    diceReveal: function () { // v169：骰点揭晓——清脆双音
+    diceReveal: function () { // 骰点揭晓——清脆双音
       tone(1040, 0.09, 'sine', 0.09); tone(1560, 0.12, 'sine', 0.07, 0.08);
     },
-    uiClick: function () { // v170：按钮点击——极轻短 tick
+    uiClick: function () { // 按钮点击——极轻短 tick
       tone(880, 0.028, 'sine', 0.045);
     },
-    uiPanel: function () { // v170：面板开合——轻柔上行小滑音
+    uiPanel: function () { // 面板开合——轻柔上行小滑音
       tone(520, 0.09, 'sine', 0.06, 0, 760);
     },
-    uiEvent: function () { // v171：事件卡弹出——低音警钟两声（下行小调，营造抉择氛围）
+    uiEvent: function () { // 事件卡弹出——低音警钟两声（下行小调，营造抉择氛围）
       tone(330, 0.22, 'triangle', 0.10); tone(262, 0.3, 'triangle', 0.10, 0.24);
     },
-    uiAch: function () { // v171：成就解锁——上扬琶音三连（闪亮感）
+    uiAch: function () { // 成就解锁——上扬琶音三连（闪亮感）
       [660, 830, 990].forEach((f, i) => tone(f, 0.14, 'sine', 0.09, i * 0.09));
     },
-    uiChat: function () { // v171：聊天/表情到达——短促轻 pop
+    uiChat: function () { // 聊天/表情到达——短促轻 pop
       tone(700, 0.05, 'sine', 0.06); tone(940, 0.06, 'sine', 0.05, 0.05);
     },
   };
@@ -398,9 +398,9 @@ const Sfx = (() => {
   return { play, getEnabled, setEnabled, _ctx: () => ctx };
 })();
 
-// ── v106：后台自动静音（竞品优点移植）──────────────────────────────
-// 页面切后台/锁屏时：氛围声 suspend + 人声暂停；回前台自动恢复（仅当此前在播放中）。
-// 两条 ctx 独立（TavernAudio / Sfx），各自挂监听互不干扰；try 全包（无 AudioContext 环境零影响）。
+// ── 后台自动静音（竞品优点移植） ──
+// 页面切后台/锁屏时：氛围声 suspend + 人声暂停；回前台自动恢复
+// 两条 ctx 独立（TavernAudio / Sfx），各自挂监听互不干扰；try 全包（无 AudioContext 环境零影响）
 (() => {
   try {
     document.addEventListener('visibilitychange', () => {

@@ -2,11 +2,11 @@
 /**
  * 45-stats-charts.js — D2 战绩深化：对局历史 / ELO 分 / 折线图 / 雷达图
  * 依赖：00-constants.js（无强依赖，仅约定 localStorage 键）
- * 对外暴露：MATCH_HISTORY_KEY, ELO_BASE, ELO_PER_DIFF, loadMatchHistory,
+ * 对外暴露：MATCH_HISTORY_KEY, ELO_BASE, ELO_PER_DIFF, loadMatchHistory
  * saveMatchHistory, recordMatch, calcElo, LineChart, RadarChart
- */
+  */
 
-// ── 历史记录存储 ────────────────────────────────────────────────────
+// ── 历史记录存储 ──
 const MATCH_HISTORY_KEY = 'ld_match_history_v1';
 const ELO_BASE = 1000;
 const ELO_K = 32;
@@ -29,11 +29,11 @@ function saveMatchHistory(h) {
 
 /**
  * 记录一局对局（终局时调用；联机仅房主）
- * @param {object} m - { difficulty, result('win'|'loss'|'draw'), rounds, winReason,
- * players:[{name,alive,playCount,challengeCount,shotCount,bluffSuccessCount}],
+ * @param {object} m - { difficulty, result('win'|'loss'|'draw'), rounds, winReason
+ * players:[{name,alive,playCount,challengeCount,shotCount,bluffSuccessCount}]
  * myRevived }
  * @returns {object} 更新后的历史（含新 elo）
- */
+  */
 function recordMatch(m) {
   const h = loadMatchHistory();
   const eloBefore = h.elo;
@@ -63,7 +63,7 @@ function calcElo(mine, difficulty, result) {
   return Math.round(mine + ELO_K * (score - expected));
 }
 
-// ── 折线图：最近 N 局 ELO 曲线（SVG） ──────────────────────────────
+// ── 折线图：最近 N 局 ELO 曲线（SVG） ──
 function LineChart({ matches, width = 320, height = 150 }) {
   const list = matches.slice(0, 20).reverse().map(m => m.eloAfter); // 旧→新
   const padL = 34, padR = 10, padT = 14, padB = 20;
@@ -109,11 +109,11 @@ function LineChart({ matches, width = 320, height = 150 }) {
   );
 }
 
-// ── 雷达图：五维（出牌/质疑/中枪/撒谎/复活，最近 N 局均值） ────────
+// ── 雷达图：五维（出牌/质疑/中枪/撒谎/复活，最近 N 局均值） ──
 /**
  * @param {object} agg - { play, challenge, shot, bluff, revive } 各维度 0~1 归一值
  * @param {object} raw - 各维度原始数值（显示用）
- */
+  */
 function RadarChart({ agg, raw, width = 240, height = 210 }) {
   const dims = ['play', 'challenge', 'shot', 'bluff', 'revive'];
   const labels = ['出牌', '质疑', '中枪', '撒谎', '复活'];
@@ -149,7 +149,7 @@ function RadarChart({ agg, raw, width = 240, height = 210 }) {
 
 /** 汇总最近 N 局的五维数据（雷达图数据源）
  * 返回 { agg:{play,challenge,shot,bluff,revive 0~1}, raw:{...原始均值} }
- */
+  */
 function aggregateDims(matches, n = 20) {
   const list = matches.slice(0, n);
   if (list.length === 0) return { agg: { play: 0, challenge: 0, shot: 0, bluff: 0, revive: 0 }, raw: { play: 0, challenge: 0, shot: 0, bluff: 0, revive: 0 } };
@@ -164,7 +164,7 @@ function aggregateDims(matches, n = 20) {
     sum.revive += m.myRevived ? 1 : 0;
   });
   const avg = k => sum[k] / list.length;
-  // 归一基准：出牌/质疑/中枪按局均 6 次满格；撒谎 1.5 次满格；复活 5 局 1 次满格（ revive 均值×5 ）
+  // 归一基准：出牌/质疑/中枪按局均 6 次满格；撒谎 1.5 次满格；复活 5 局 1 次满格（revive 均值×5）
   const agg = {
     play: Math.min(1, avg('play') / 6),
     challenge: Math.min(1, avg('challenge') / 3),

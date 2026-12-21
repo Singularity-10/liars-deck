@@ -1,33 +1,31 @@
 // @ts-nocheck
 /**
- *
- * 原理：纯 PeerJS 架构没有中心服务器可枚举房间，故采用"信息亭槽位"协议——
+ * 原理：纯 PeerJS 架构没有中心服务器可枚举房间，故采用"信息亭槽位"协议
  * 公开房主在占用自己房间 Peer ID（ld-<房号>-h）之外，额外认领一个固定槽位 ID
- * （ld-lobby-0 .. ld-lobby-{N-1}）作为"信息亭"，应答探测请求；
- * 客户端刷新时逐槽探测：连接成功即发送 query，收到的 room_info 汇总为房间列表。
- * 槽位被占时房主自动顺延尝试下一个；房主下线其槽位自然释放（信令服务器超时）。
- * 私密房间不认领槽位，只能通过房号直连（ld-<房号>-h）。
- *
+ * （ld-lobby-0 .. ld-lobby-{N-1}）作为"信息亭"，应答探测请求
+ * 客户端刷新时逐槽探测：连接成功即发送 query，收到的 room_info 汇总为房间列表
+ * 槽位被占时房主自动顺延尝试下一个；房主下线其槽位自然释放（信令服务器超时）
+ * 私密房间不认领槽位，只能通过房号直连（ld-<房号>-h）
  * 对外暴露：LOBBY_SLOTS, lobbySlotId, claimLobbySlot, probeLobbyRooms
- * 依赖：仅构造函数注入的 PeerCtor（无 React / 无引擎依赖），可独立单测。
- */
+ * 依赖：仅构造函数注入的 PeerCtor（无 React / 无引擎依赖），可独立单测
+   */
 'use strict';
 
-// v145 短板 3：24 → 48。真正的瓶颈不是槽位数量，而是「信令限帧下能扫几个槽」
-// （0.peerjs.com 按 IP 限帧，实测安全节奏 400ms/次）。扩到 48 槽后，
-// 前 12 槽当「热区」（最新开的房永远能被发现），其余 36 槽当溢出区（起点轮转扫描）。
+// 真正的瓶颈不是槽位数量，而是「信令限帧下能扫几个槽」
+// 扩到 48 槽后
+// 前 12 槽当「热区」（最新开的房永远能被发现），其余 36 槽当溢出区（起点轮转扫描）
 const LOBBY_SLOTS = 48;
 const lobbySlotId = (i) => `ld-lobby-${i}`;
 
 /**
- * 公开房主认领槽位。
+ * 公开房主认领槽位
  * @param {Function} PeerCtor - Peer 构造函数
  * @param {Object} config - PeerJS 连接配置（ICE 等）
  * @param {Function} info - => 房间信息对象（每次应答实时调用，保证新鲜度）
  * 期望字段：{ code, hostName, playerCount, capacity, inGame, difficulty }
  * @param {Object} [opts] - { startSlot }
  * @returns {Promise<{peer: Object, slot: number}|null>} 认领结果；全部槽位被占返回 null
- */
+   */
 function claimLobbySlot(PeerCtor, config, info, opts = {}) {
   const start = Math.max(0, opts.startSlot ?? 0);
   let attempts = 0;
@@ -83,7 +81,7 @@ function claimLobbySlot(PeerCtor, config, info, opts = {}) {
             if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
           } catch (e) {}
         }, 30000);
-        // 调用方 destroy 时停看门狗（destroyed 后 close 事件不再触发自愈）
+        // 调用方 destroy 时停看门狗
         const origDestroy = peer.destroy.bind(peer);
         peer.destroy = () => { destroyedByHost = true; stopWatchdog(); try { origDestroy(); } catch (e) {} };
         settle({ peer, slot });
@@ -94,15 +92,15 @@ function claimLobbySlot(PeerCtor, config, info, opts = {}) {
 }
 
 /**
- * 客户端探测公开房间列表。
+ * 客户端探测公开房间列表
  * @param {Function} PeerCtor
  * @param {Object} config
  * @param {Object} [opts] - { timeout } 总超时（默认 8000ms），提前收齐可提前返回
  * @returns {Promise<Array>} 房间列表 [{ code, hostName, playerCount, capacity, inGame, difficulty, slot }]
- */
+   */
 function probeLobbyRooms(PeerCtor, config, opts = {}) {
   const timeout = opts.timeout ?? 15000;
-  // v145：双段扫描——热区（最新房间，永远扫）+ 溢出区（起点轮转，避免槽位挤满后房间隐身）
+  // 双段扫描——热区（最新房间，永远扫）+ 溢出区
   const hotSlots = Math.max(0, Math.min(opts.hotSlots ?? 12, LOBBY_SLOTS));
   const rotSpan = Math.max(0, LOBBY_SLOTS - hotSlots);
   const rotSlots = Math.max(0, Math.min(opts.rotSlots ?? 8, rotSpan));
@@ -135,13 +133,11 @@ function probeLobbyRooms(PeerCtor, config, opts = {}) {
         if (found.size + failed.size >= LOBBY_SLOTS) finish();
         return;
       }
-      // 信令服务器不可达等致命错误：返回已收集内容
       finish();
     });
     peer.on('open', () => {
-      //：0.peerjs.com 免费信令对高频 connect 建立限流（实测 ~200ms/条起触发），超限后
-      // 对活槽也回假 peer-unavailable——原"failed 收齐即提前结束"会被假拒绝骗成空列表。
-      // 改为：400ms/槽（低于限流阈值）+ 固定窗口（提前完成仅由真实 room_info 驱动）。
+      // 0.peerjs.com 免费信令对高频 connect 建立限流，超限后
+      // 对活槽也回假 peer-unavailable——原"failed 收齐即提前结束"会被假拒绝骗成空列表
       let i = 0, done = false, foundTimer = null;
       const finish2 = () => { if (!done) { done = true; if (foundTimer) clearTimeout(foundTimer); try { peer.destroy(); } catch (e) {} resolve([...found.values()]); } };
       const probeSlot = (slot) => {
@@ -159,14 +155,13 @@ function probeLobbyRooms(PeerCtor, config, opts = {}) {
               const room = { ...data };
               found.set(String(data.code), room);
               clearTimeout(guard); bail();
-              // v145：首房即时回调——前端不等整轮扫完就能渲染第一个房间
+              // 首房即时回调——前端不等整轮扫完就能渲染第一个房间
               if (onFound) { try { onFound(room); } catch (e) {} }
             }
           });
         });
       };
-      // v145：只扫本轮计划的槽位（热区 + 轮转区）；仍保持 400ms/槽的串行节奏——
-      // 0.peerjs.com 按 IP 限帧，并发全扫必触限流丢包（实测），这个节奏不能动。
+      // 只扫本轮计划的槽位（热区 + 轮转区）；仍保持 400ms/槽的串行节奏
       const MAX_PROBE = scanSlots.length;
       const step = () => {
         if (done || i >= MAX_PROBE) { finish2(); return; }

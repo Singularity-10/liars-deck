@@ -2,15 +2,13 @@
 /**
  * 50-game.js — Game 组件（游戏主界面）
  * 职责：Game 组件（游戏主界面，~1100 行）
- * 依赖：必须在 40-components.js 之后加载——
- * 本文件不解构 React，直接使用 50 顶部已声明的全局符号：
+ * 本文件不解构 React，直接使用 50 顶部已声明的全局符号
  * useState / useEffect / useRef / useCallback / useMemo / useReducer
  * / memo / h (createElement) / Fragment
  * 以及 Icon / Card / ToastBox / useTimer / DealingAnimation /
  * RussianRoulette / PlayerHand / ErrorBoundary / TavernAudio 等
  * 对外暴露：Game
- */
-
+  */
 
 // ── 终局演出 ──
 // 大标题逐字浮现（blur+scale 入场，之后持续脉冲）
@@ -34,9 +32,9 @@ const FINALE_CONFETTI = Array.from({ length: 16 }, (_, i) => {
   };
 });
 
-// ── v106：联机聊天清洗（竞品 cleanName 思路）────────────────────────
-// 控制字符剥离 → 折叠空白 → 截断。React 渲染已默认转义（无 XSS 面），
-// 此处防的是超长刷屏与不可见字符污染。发送/接收/转发三条链路统一走此函数。
+// ── 联机聊天清洗（竞品 cleanName 思路） ──
+// React 渲染已默认转义（无 XSS 面）
+// 发送/接收/转发三条链路统一走此函数
 const CHAT_TEXT_MAX = 120, CHAT_NAME_MAX = 12;
 function sanitizeChatText(s) {
   return String(s == null ? '' : s)
@@ -53,9 +51,9 @@ function sanitizeChatName(s) {
     .slice(0, CHAT_NAME_MAX) || '匿名酒客';
 }
 
-// ── v110：表情快捷互动 ──────────────────────────────────────────────
-// 8 个快捷表情（单机/联机通用）：气泡浮现在玩家头像上方 2.5s 自动消散。
-// AI 反应决策在 30-ai.js 的 aiReactToEmote（按局势+人格回应，最多 1 名 AI 回应）。
+// ── 表情快捷互动 ──
+// 8 个快捷表情（单机/联机通用）：气泡浮现在玩家头像上方 2.5s 自动消散
+// AI 反应决策在 30-ai.js 的 aiReactToEmote（按局势+人格回应，最多 1 名 AI 回应）
 const EMOTE_LIST = [
   { id: 'smirk',  icon: 'EmoteSmirk',  label: '坏笑' },
   { id: 'laugh',  icon: 'EmoteLaugh',  label: '大笑' },
@@ -69,11 +67,11 @@ const EMOTE_LIST = [
 const EMOTE_VALID = new Set(EMOTE_LIST.map(e => e.id));
 const EMOTE_LIVE_MS = 2500;   // 气泡存活时长
 const EMOTE_CD_MS = 3000;     // 发送冷却（防刷屏）
-const EMOTE_GLOBAL_MS = 1500; // v135：全桌节流——多人各自 3s 冷却叠加仍可 0.75s/个，host 层再压一道
+const EMOTE_GLOBAL_MS = 1500; // 全桌节流——多人各自 3s 冷却叠加仍可 0.75s/个，host 层再压一道
 
-// ── v106：断线超时自动离席（竞品 forfeit 思路，host 侧调度）──────────
+// ── 断线超时自动离席（竞品 forfeit 思路，host 侧调度） ──
 // 纯函数：给定断线时状态，返回需要依次 dispatch 的合成动作序列
-//（先推进阻塞点再清人），空数组=当前状态无需动作（延迟到超时重算）。
+// （先推进阻塞点再清人），空数组=当前状态无需动作（延迟到超时重算）
 function playerLeftActions(s, pid) {
   if (!s || !s.players || !s.players[pid]) return [];
   const p = s.players[pid];
@@ -97,8 +95,8 @@ function playerLeftActions(s, pid) {
   return acts;
 }
 
-// ── v108：AI 节奏可调（竞品 aiSpeed 思路）────────────────────────────
-// 合法区间 [0.5, 3]，非法值静默回落 1x；六处 AI 延时统一除以倍率。
+// ── AI 节奏可调（竞品 aiSpeed 思路） ──
+// 合法区间 [0.5, 3]，非法值静默回落 1x；六处 AI 延时统一除以倍率
 const AI_SPEEDS = [0.5, 1, 2, 3];
 function aiSpeedFactor() {
   try {
@@ -108,8 +106,8 @@ function aiSpeedFactor() {
 }
 function aiDelay(ms) { return Math.round(ms / aiSpeedFactor()); }
 
-// ── v108：酒客档案（竞品 guest-profile 思路，我方口径）────────────────
-// 本场行为 → 动态称号+引语，终局呈现；纯函数便于白盒。优先级从上到下。
+// ── 酒客档案（竞品 guest-profile 思路，我方口径） ──
+// 本场行为 → 动态称号+引语，终局呈现；优先级从上到下
 // ps = st.playerStats[pid]（出牌/质疑/中弹计数），p = player（吹牌成功/轮盘存活在 player 上）
 function guestTitle(ps, p) {
   const s = ps || {};
@@ -125,9 +123,8 @@ function guestTitle(ps, p) {
   return { title: '雾中新客', quote: '酒保还在等你露出第一张底牌。' };
 }
 
-// ── 玩家详情浮层（v98）：点击 HUD 头像/名字查看参与者详细状态 ──
-// 数据全部来自 state 可见面：联机客户端看到的是 toPublicState 剥离后的切片，
-// 画像/冻结等本机不可见字段自动降级隐藏，不扩大信息面。AI 具体参数（honestChance 等）不展示。
+// ── 玩家详情浮层：点击 HUD 头像/名字查看参与者详细状态 ──
+// AI 具体参数（honestChance 等）不展示
 function PlayerDetailPanel({ st, pid, onClose }) {
   const p = st.players.find(x => x.id === pid);
   if (!p) return null;
@@ -191,7 +188,7 @@ function PlayerDetailPanel({ st, pid, onClose }) {
         rd.trigger === 'once' && row('剩余次数', String(charge[rd.id] ?? (ONCE_ROLE_IDS.has(rd.id) ? 1 : 0))),
         rd.trigger === 'cd' && row('冷却状态', (st.skillCd || {})[pid] && (st.skillCd || {})[pid][rd.id] != null ? '第 ' + (st.skillCd || {})[pid][rd.id] + ' 轮已用' : '可用'),
       ),
-      // B2 画像（仅本机有数据时显示——联机客户端自动隐藏）
+      // 画像（仅本机有数据时显示——联机客户端自动隐藏）
       known && h('div', null,
         h('div', { style: { fontSize: 12, color: 'var(--c-accent)', letterSpacing: 2, margin: '10px 0 2px' } }, '你的观察画像'),
         row('记录样本', String((known.bluffs || 0) + (known.honest || 0)) + ' 局'),
@@ -203,13 +200,13 @@ function PlayerDetailPanel({ st, pid, onClose }) {
   );
 }
 
-// ═══ v111：大话骰（骰子模式）桌面 ═════════════════════════════════════
-// 独立平行状态机（21-dice.js）驱动，单机限定；转盘演出复用 RussianRoulette。
+// ── 大话骰（骰子模式）桌面 ──
+// 独立平行状态机（21-dice.js）驱动，单机限定；转盘演出复用 RussianRoulette
 
 // 骰面 pip 点阵（3×3 网格格位 0-8）
 const DICE_PIP_MAP = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
-// v133 P0-②：断线横幅——"×× 断线 · 剩余 Ns 可重连"，1s tick 自倒计时，归零自动消失（host 会随即落地离席）
+// "×× 断线 · 剩余 Ns 可重连"，1s tick 自倒计时，归零自动消失（host 会随即落地离席）
 function LeftBanner({ name, deadline }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -231,10 +228,10 @@ function DiceFace({ v, size = 40, dim = false }) {
   );
 }
 
-function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenalty = false }) { // v131：联机 myPid 泛化（单机=0）
+function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenalty = false }) { // 联机 myPid 泛化（单机=0）
   const [bidCount, setBidCount] = useState(1);
   const [bidFace, setBidFace] = useState(2);
-  // v113：骰局首遇提示（一次即记，localStorage 去重）
+  // 骰局首遇提示（一次即记，localStorage 去重）
   const [diceFtue, setDiceFtue] = useState(() => { try { return !localStorage.getItem('ld_dice_ftue'); } catch (e) { return false; } });
   const dismissDiceFtue = () => { setDiceFtue(false); try { localStorage.setItem('ld_dice_ftue', '1'); } catch (e) {} };
   const me = dst.players[myPid];
@@ -255,7 +252,7 @@ function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenal
 
   const doBid = () => {
     if (!legal) return;
-    try { Sfx.play('diceBid'); } catch (e) {} // v169：叫点音效
+    try { Sfx.play('diceBid'); } catch (e) {} // 叫点音效
     dispatch({ type: 'DICE_BID', pid: myPid, count: bidCount, face: bidFace });
   };
   const doCall = () => {
@@ -272,7 +269,7 @@ function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenal
       shotNumber: pend.shot,
       difficulty: dst.difficulty,
       shift: 0,
-      skipPenalty: skipPenalty, // v131 修存量崩溃：v118 引用了 Game 作用域的 skipPenaltyRef（本组件无此变量），骰局转盘一触发即崩——改 prop 下传
+      skipPenalty: skipPenalty, // 改 prop 下传
       onComplete: onRouletteDone,
     });
   }
@@ -317,7 +314,7 @@ function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenal
 
   // ── 主牌桌 ──
   return h('div', { key: 'screen-dice', style: { animation: 'fade-in 0.35s ease', padding: '8px 10px 120px', maxWidth: 560, margin: '0 auto' } },
-    // v113：首遇提示条（bid 阶段显示）
+    // 首遇提示条（bid 阶段显示）
     diceFtue && dst.phase === 'bid' && h('div', { className: 'panel animate-slide-up', style: { margin: '0 0 10px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10 } },
       h('span', { style: { display: 'inline-flex', color: 'var(--c-accent)', flexShrink: 0 } }, h(Icon.Dices, { size: 20 })),
       h('div', { style: { flex: 1, fontSize: 12, color: 'var(--c-text-dim)', lineHeight: 1.5 } },
@@ -351,7 +348,7 @@ function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenal
         h('span', { style: { fontSize: 18, fontWeight: 'bold', fontFamily: 'var(--font-title)', color: lb ? 'var(--c-text-bright)' : 'var(--c-text-dim)' } },
           lb ? (lb.count + ' 个 ' + lb.face) : '任意起叫'),
       ),
-      // v134：叫点历史（最近 6 条，越早越淡）——判断局势/虚吹的依据不再只靠记性
+      // 叫点历史（最近 6 条，越早越淡）—
       (dst.bidLog || []).length > 0 && h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center', maxWidth: 480 } },
         dst.bidLog.slice(-6).map((b, i, arr) => {
           const bp = dst.players[b.pid];
@@ -396,13 +393,13 @@ function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenal
 
 function Game() {
   const [st, rawDispatch] = useReducer(wrappedReducer, INIT);
-  // v111：大话骰（骰子模式）平行状态机——单机限定，联机协议扩展留 backlog
+  // 大话骰（骰子模式）平行状态机——单机限定，联机协议扩展留 backlog
   const [gameKind, setGameKind] = useState('cards'); // 'cards' | 'dice'
-  const gameKindRef = useRef('cards'); gameKindRef.current = gameKind; // v131：conn handler 读最新玩法
+  const gameKindRef = useRef('cards'); gameKindRef.current = gameKind; // conn handler 读最新玩法
   const [dst, diceDispatch] = useReducer(diceReducer, null);
   const dstRef = useRef(dst); dstRef.current = dst;
-  // 批二：Replay 开关移到 dispatch 包装层同步判定（原 effect 同步存在渲染-提交窗口：
-  // isMpClient 已变而 effect 未跑时，一次 reducer 可能该录没录/不该录却录）
+  // 批二：Replay 开关移到 dispatch 包装层同步判定原 effect 同步存在渲染-提交窗口
+  // isMpClient 已变而 effect 未跑时，一次 reducer 可能该录没录/不该录却录
   const isMpClientRef = useRef(false);
   const dispatch = useCallback(function (action) {
     Replay.enabled = !isMpClientRef.current;
@@ -412,32 +409,32 @@ function Game() {
   const [hkHint, setHkHint] = useState(false);
   const achDoneRef = useRef(null);
   const [mode, setMode] = useState('single');
-  // v131：骰局本机 pid 在 DiceTable 渲染处惰性求值（组件体顶层引用 mode/localPlayerIdRef 均会 TDZ——v112 同款教训）
+  // 骰局本机 pid 在 DiceTable 渲染处惰性求值
   const [paused, setPaused] = useState(false);
-  const [resultTab, setResultTab] = useState(0); // D2：终局面板 tab（0单局 1累计 2趋势）
-  const [endHistory, setEndHistory] = useState(null); // D2：本机对局历史快照
-  const [quitConfirm, setQuitConfirm] = useState(false); // P1-1：退出二次确认
-  const [leftAnn, setLeftAnn] = useState(null); // v133：断线横幅 {pid,name,deadline}（host 本地+client 经 meta 同步）
-  const mpEntryRef = useRef({ playMode: 'cards', difficulty: 'normal' }); // v140：门户配置屏→大厅预选
-  const [srMsg, setSrMsg] = useState(''); // v109：读屏播报（aria-live，视觉隐藏）
+  const [resultTab, setResultTab] = useState(0); // 终局面板 tab（0单局 1累计 2趋势）
+  const [endHistory, setEndHistory] = useState(null); // 本机对局历史快照
+  const [quitConfirm, setQuitConfirm] = useState(false); // 1：退出二次确认
+  const [leftAnn, setLeftAnn] = useState(null); // 断线横幅 {pid,name,deadline}（host 本地+client 经 meta 同步）
+  const mpEntryRef = useRef({ playMode: 'cards', difficulty: 'normal' }); // 门户配置屏→大厅预选
+  const [srMsg, setSrMsg] = useState(''); // 读屏播报（aria-live，视觉隐藏）
   const srPrevRef = useRef({ phase: '', rid: '' });
   const [mpPlayers, setMpPlayers] = useState([]);
   const [isHost, setIsHost] = useState(false);
   const [chatMsgs, setChatMsgs] = useState([]);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState('');
-  // v110：表情互动——气泡列表 [{pid, emote, ts}]；aiHonest 记录 AI 最近一次出牌诚实度（host 权威，反应决策用）
+  // 表情互动——气泡列表 [{pid, emote, ts}]；aiHonest 记录 AI 最近一次出牌诚实度（host 权威，反应决策用）
   const [emotes, setEmotes] = useState([]);
-  const [says, setSays] = useState([]); // v173：角色台词气泡（纯本地展示，不走网络）
+  const [says, setSays] = useState([]); // 角色台词气泡（纯本地展示，不走网络）
   const sayUsedRef = useRef(new Set()); // 本局已用台词（同句不重复）
   const sayCoolRef = useRef(0);         // 全局冷却，防多人同时刷屏
-  const [finaleSay, setFinaleSay] = useState(null); // v173：终局面板的定场台词（面板常驻展示）
+  const [finaleSay, setFinaleSay] = useState(null); // 终局面板的定场台词（面板常驻展示）
   const [emoteOpen, setEmoteOpen] = useState(false);
   const emoteCdRef = useRef(0);
-  const emoteGateRef = useRef(0); // v135：全桌表情节流闸（host 权威）
+  const emoteGateRef = useRef(0); // 全桌表情节流闸（host 权威）
   const aiHonestRef = useRef({});   // pid -> true(诚实) | false(撒谎) | undefined(未知)
   const emoteTimersRef = useRef([]);
-  const [replayOpen, setReplayOpen] = useState(null); // D1：null 关闭 | { data } 回放查看器（data=null 表示用本局日志）
+  const [replayOpen, setReplayOpen] = useState(null); // null 关闭 | { data } 回放查看器（data=null 表示用本局日志）
   const mpRef = useRef(null),
     aiRef = useRef(null),
     revRef = useRef(null);
@@ -460,7 +457,7 @@ function Game() {
     if (!prev || prev === st) return;
     if (st.lastClaim !== prev.lastClaim && st.lastClaim) Sfx.play('card');
     if (st.phase !== prev.phase && (st.phase === 'reveal')) Sfx.play('challenge');
-    if (st.phase !== prev.phase && st.phase === 'event') Sfx.play('uiEvent'); // v171：事件卡弹出音
+    if (st.phase !== prev.phase && st.phase === 'event') Sfx.play('uiEvent'); // 事件卡弹出音
     if (st.rouletteResult !== prev.rouletteResult && st.rouletteResult) {
       Sfx.play(st.rouletteResult === 'dead' ? 'shot' : 'safe');
     }
@@ -469,7 +466,7 @@ function Game() {
       else if (st.phase === 'lost') Sfx.play('lose');
     }
   }, [st]);
-  // 骰局音效：state diff 驱动（v169：摇盅/落盅/叫点/开盅/揭晓/转盘/终局全链）
+  // 骰局音效：state diff 驱动
   const prevDiceSfxRef = useRef(null);
   useEffect(() => {
     const prev = prevDiceSfxRef.current;
@@ -498,7 +495,7 @@ function Game() {
     return null;
   });
   const [authMode, setAuthMode] = useState(false);
-  const [authR, authClosing] = useExitAnim(authMode, 250); //：登录弹窗退出动画
+  const [authR, authClosing] = useExitAnim(authMode, 250); // 登录弹窗退出动画
   const [peekSel, setPeekSel] = useState([]);
   const gameStartRef = useRef(0);
   const menuAnimatedRef = useRef(false);
@@ -506,8 +503,8 @@ function Game() {
   const isMpClient = mode === 'multiplayer' && !isHost;
   isMpClientRef.current = isMpClient;
 
-  // D1：联机客户端不录回放（权威状态在房主，客户端日志不完整）
-  //：Replay.enabled 改由 dispatch 包装层同步（上一行 ref 已就绪）
+  // 联机客户端不录回放（权威状态在房主，客户端日志不完整）
+  // Replay.enabled 改由 dispatch 包装层同步（上一行 ref 已就绪）
 
   const active = screen === 'playing' && st.phase !== 'idle' && st.phase !== 'won' && st.phase !== 'lost' && st.phase !== 'draw';
   const curP = useMemo(() => st.players.find(p => p.id === st.curPlayer), [st.players, st.curPlayer]);
@@ -524,7 +521,7 @@ function Game() {
   const skillFxKeyRef = React.useRef(0);
   const [peekBanner, setPeekBanner] = React.useState(null);
   const [skillFx, setSkillFx] = React.useState(null);
-  const skipPenaltyRef = React.useRef(false); // v100：跳过惩罚动画偏好（对局开始时快照）
+  const skipPenaltyRef = React.useRef(false); // 跳过惩罚动画偏好（对局开始时快照）
   React.useEffect(function () { try { skipPenaltyRef.current = localStorage.getItem('ld_skip_penalty') === '1'; } catch (e) {} }, []);
   const [detailPid, setDetailPid] = React.useState(null);
   React.useEffect(() => {
@@ -559,7 +556,6 @@ function Game() {
     return () => clearTimeout(t);
   }, [st.peekReveal]);
 
-
   const onTimeout = useCallback(() => {
     const s = stRef.current;
     const mpClient = mode === 'multiplayer' && !isHost;
@@ -592,7 +588,7 @@ function Game() {
   }, [mode, isHost]);
   const timer = useTimer({ active, paused, isHuman: human && (st.phase === 'player_turn' || st.phase === 'challenge_phase') || isPeekHuman || isReconHuman, duration: dur, onTimeout });
 
-  // ── v109：读屏播报（竞品 aria-live 播报区思路）——关键状态变化生成客话短句 ──
+  // ── 读屏播报（竞品 aria-live 播报区思路）——关键状态变化生成客话短句 ──
   useEffect(() => {
     const prev = srPrevRef.current;
     const cur = st.players.find(p => p.id === st.curPlayer);
@@ -614,7 +610,7 @@ function Game() {
     srPrevRef.current = { phase: st.phase, rid: st.challengeResult || st.rouletteResult || '' };
   }, [st.phase, st.challengeResult, st.rouletteResult, st.curPlayer, st.players]);
 
-  // ── C2：AI 抉择自动处理（单机或联机 host 的 AI；人类 chooser 由其客户端 dispatch）──
+  // ── AI 抉择自动处理（单机或联机 host 的 AI；人类 chooser 由其客户端 dispatch） ──
   useEffect(() => {
     if (st.phase !== 'event' || !st.event || !st.event.choices || !st.eventChoice || st.eventResult) return;
     if (isMpClient) return; // 联机客户端不代 AI 做抉择，host 端统一处理
@@ -641,9 +637,9 @@ function Game() {
       }
     } catch (e) { /* 统计异常不影响开局 */ }
     if (playMode === 'dice') {
-      // v111：大话骰——1 玩家 + 所选 AI，平行状态机接管对局
+      // 大话骰——1 玩家 + 所选 AI，平行状态机接管对局
       setGameKind('dice');
-      dispatch({ type: 'RESET' }); // v118：清牌局残留（FTUE/快捷键/事件 effect 不再误触发）
+      dispatch({ type: 'RESET' }); // 清牌局残留
       diceDispatch({
         type: 'DICE_START',
         difficulty: diff,
@@ -654,7 +650,7 @@ function Game() {
       });
     } else {
       setGameKind('cards');
-      diceDispatch({ type: 'DICE_RESET' }); // v118：清骰局残留
+      diceDispatch({ type: 'DICE_RESET' }); // 清骰局残留
       dispatch({ type: 'START', difficulty: diff, aiConfigs: cfgs, selectedAIs: selectedAIs, incrementalRoulette: inc, autoSortHand: sort, maxPlay: maxPlay });
     }
     startMusic();
@@ -693,13 +689,13 @@ function Game() {
         if (pid == null) return;
         if (mpRef.current) mpRef.current.conns = mpRef.current.conns.filter(x => x !== c);
         toast.info('玩家断开连接，等待重连...');
-        // v133：断线可视化——host 横幅 + 广播 client 同步展示（原 toast 一闪而过，旁观者不知情）
+        // 断线可视化——host 横幅 + 广播 client 同步展示（原 toast 一闪而过，旁观者不知情）
         const offP = stRef.current && stRef.current.players && stRef.current.players[pid];
         setLeftAnn({ pid: pid, name: (offP && offP.name) || '玩家', deadline: Date.now() + 90000 });
         mpRef.current.conns.forEach(ec => {
           if (ec.open) try { ec.send({ type: 'meta', subType: 'PLAYER_OFFLINE', pid: pid, name: (offP && offP.name) || '玩家', leftAt: Date.now() }); } catch (e) {}
         });
-        // v106：90s 未重连 → 自动离席（先推进阻塞点再清人，动作序列见 playerLeftActions）
+        // 90s 未重连 → 自动离席（先推进阻塞点再清人，动作序列见 playerLeftActions）
         if (leftTimersRef.current[pid]) clearTimeout(leftTimersRef.current[pid]);
         leftTimersRef.current[pid] = setTimeout(() => {
           delete leftTimersRef.current[pid];
@@ -708,7 +704,7 @@ function Game() {
           if (!p || !p.alive || !p.isHuman) return; // 已重连后复活判定在此（重连会清 timer，这里是兜底）
           playerLeftActions(s, pid).forEach(a => dispatch(a));
           toast.info((p.name || '玩家') + ' 长时间未重连，已自动离席');
-          setLeftAnn(null); // v133：离席落地，撤横幅
+          setLeftAnn(null); // 离席落地，撤横幅
           if (mpRef.current && mpRef.current.conns) mpRef.current.conns.forEach(ec => {
             if (ec.open) try { ec.send({ type: 'meta', subType: 'PLAYER_ONLINE', pid: pid }); } catch (e) {}
           });
@@ -716,10 +712,10 @@ function Game() {
       });
       c.on('data', data => {
         if (data?.type === 'client_left' && gameKindRef.current === 'dice') {
-          diceDispatch({ type: 'DICE_PLAYER_LEFT', pid: c.playerId }); // v131：骰局断线即出局
+          diceDispatch({ type: 'DICE_PLAYER_LEFT', pid: c.playerId }); // 骰局断线即出局
           return;
         }
-        // v131：骰局动作——host 权威校验后推进（骰局 state 与牌局 st 平行，走 diceDispatch）
+        // 骰局动作——host 权威校验后推进（骰局 state 与牌局 st 平行，走 diceDispatch）
         if (data?.type === 'dice_action') {
           if (gameKindRef.current !== 'dice') return;
           const act = data.action;
@@ -733,7 +729,7 @@ function Game() {
             if (d.phase !== 'bid' || act.pid !== d.curPlayer || !d.lastBid) return;
           } else if (act.type === 'DICE_REVEAL_DONE') {
             if (d.phase !== 'reveal') return;
-          } else if (act.type === 'DICE_ROULETTE_DONE') { // v131.1：多端各自收尾，首个推进后其余被拒（幂等）
+          } else if (act.type === 'DICE_ROULETTE_DONE') { // 多端各自收尾，首个推进后其余被拒（幂等）
             if (d.phase !== 'roulette') return;
           }
           diceDispatch(act);
@@ -792,24 +788,24 @@ function Game() {
           }
           dispatch(act);
         } else if (data?.type === 'meta') {
-          // 房主广播的元信息（PAUSE/RESUME/断线公告 v133），房主自己也会收到
+          // 房主广播的元信息，房主自己也会收到
           if (data.subType === 'PAUSE') setPaused(true);
           else if (data.subType === 'RESUME') setPaused(false);
-          else if (data.subType === 'PLAYER_OFFLINE') setLeftAnn({ pid: data.pid, name: data.name, deadline: (data.leftAt || Date.now()) + 90000 }); // v133
-          else if (data.subType === 'PLAYER_ONLINE') setLeftAnn(prev => (prev && prev.pid === data.pid) ? null : prev); // v133：回归/离席落地撤横幅
+          else if (data.subType === 'PLAYER_OFFLINE') setLeftAnn({ pid: data.pid, name: data.name, deadline: (data.leftAt || Date.now()) + 90000 });
+          else if (data.subType === 'PLAYER_ONLINE') setLeftAnn(prev => (prev && prev.pid === data.pid) ? null : prev);
         } else if (data?.type === 'chat') {
-          // v106：host 接收侧清洗后再入列/转发（防超长刷屏与不可见字符）
+          // host 接收侧清洗后再入列/转发
           const msg = { name: sanitizeChatName(data.name), text: sanitizeChatText(data.text), time: Date.now() };
           setChatMsgs(prev => [...prev.slice(-50), msg]);
-          try { Sfx.play('uiChat'); } catch (e) {} // v171：消息到达提示音
+          try { Sfx.play('uiChat'); } catch (e) {} // 消息到达提示音
           mpRef.current.conns.forEach(ec => {
             if (ec.open) try { ec.send({ type: 'chat', ...msg }); } catch (e) {}
           });
         } else if (data?.type === 'emote') {
-          // v110：表情互动——host 校验合法性与发送者存活后入列、调度 AI 反应并广播
+          // 表情互动——host 校验合法性与发送者存活后入列、调度 AI 反应并广播
           if (!EMOTE_VALID.has(data.emote)) return;
-          try { Sfx.play('uiChat'); } catch (e) {} // v171：表情到达提示音
-          { // v135：全桌节流（host 权威）——超频直接丢弃，不广播不气泡
+          try { Sfx.play('uiChat'); } catch (e) {} // 表情到达提示音
+          { // 全桌节流（host 权威）——超频直接丢弃，不广播不气泡
             const now = Date.now();
             if (now - emoteGateRef.current < EMOTE_GLOBAL_MS) return;
             emoteGateRef.current = now;
@@ -837,16 +833,16 @@ function Game() {
             const targetP = s.players.find(p => p.name === data.name && !p.isLocal && !p.isAI);
             if (targetP) {
               conn.playerId = targetP.id;
-              // v106：重连成功 → 清除该玩家的断线离席计时器
+              // 重连成功 → 清除该玩家的断线离席计时器
               if (leftTimersRef.current[targetP.id]) { clearTimeout(leftTimersRef.current[targetP.id]); delete leftTimersRef.current[targetP.id]; }
               const oldConns = mp.conns.filter(c => c.playerId === targetP.id);
               oldConns.forEach(oc => { try { oc.close(); } catch (e) {} });
               mp.conns = mp.conns.filter(c => c.playerId !== targetP.id);
               mp.conns.push(conn);
-              const safe = toPublicState(s, targetP.id); // P2：与广播共用剥离出口（重连角落泄露修复，见引擎注释）
+              const safe = toPublicState(s, targetP.id);
               try { conn.send({ type: 'state_sync', state: safe }); } catch (e) {}
               toast.info(targetP.name + ' 已重连');
-              setLeftAnn(null); // v133：重连回归，撤横幅
+              setLeftAnn(null);
               mp.conns.forEach(ec => {
                 if (ec.open && ec !== conn) try { ec.send({ type: 'meta', subType: 'PLAYER_ONLINE', pid: targetP.id }); } catch (e) {}
               });
@@ -871,11 +867,10 @@ function Game() {
       });
     }
     if (playMode === 'dice') {
-      // v131：联机大话骰——host 权威：host 建局摇骰广播；client 由 dice_state_sync 接管
+      // 联机大话骰——host 权威：host 建局摇骰广播；client 由 dice_state_sync 接管
       setGameKind('dice');
-      dispatch({ type: 'RESTART' }); // 清牌局残留（v118 同款，骰局不复用 st）
-      // v137：AI 补位——①大厅手动加的 AI 酒客保留 isAI 标记（此前被强转 isAI:false，无 conn
-      // 无动作源，轮到即卡死到断线超时——存量 bug）②真人+AI 不满 4 人时按酒客池自动补齐。
+      dispatch({ type: 'RESTART' }); // 清牌局残留
+      // AI 补位—
       // AI 动作由既有 host 权威 effect 驱动，dst 变化自动广播 client，无需新协议
       const humanN = pls.filter(p => !p.isAI).length;
       const totalN = pls.length;
@@ -897,12 +892,12 @@ function Game() {
     }
     setGameKind('cards');
     diceDispatch({ type: 'DICE_RESET' });
-    // v145 短板 1：扑克模式 AI 补位（此前只有大话骰分支有）——「不用等凑齐人，随时开局」。
-    // 只有 host 补位：client 端状态由 host 广播覆盖，本地补位只会造成短暂不一致。
+    // 「不用等凑齐人，随时开局」
+    // 只有 host 补位：client 端状态由 host 广播覆盖，本地补位只会造成短暂不一致
     const aiFill = host ? aiFillPlayers(pls, 4) : [];
     const mpStart = aiFill.length ? [...pls, ...aiFill] : pls;
     if (aiFill.length) toast.info('人数不足，已补 ' + aiFill.length + ' 位 AI 酒客');
-    dispatch({ type: 'START', difficulty: difficulty, mpPlayers: mpStart, incrementalRoulette: true, autoSortHand: true }); // v86：两项锁定开启（host 权威，SYNC_STATE 广播覆盖 client 本地壳值）
+    dispatch({ type: 'START', difficulty: difficulty, mpPlayers: mpStart, incrementalRoulette: true, autoSortHand: true }); // 两项锁定开启（host 权威，SYNC_STATE 广播覆盖 client 本地壳值）
     startMusic();
   }, [startMusic]);
 
@@ -922,7 +917,7 @@ function Game() {
       mp.conns.forEach((c, ci) => {
         if (!c.open) return;
         const clientPlayerIdx = c.playerId ?? (ci + 1);
-        const safe = toPublicState(s, clientPlayerIdx); // P2：剥离唯一出口（M1/B2 见引擎）
+        const safe = toPublicState(s, clientPlayerIdx);
         try { c.send({ type: 'state_sync', state: safe }); } catch (e) {}
       });
     };
@@ -941,7 +936,7 @@ function Game() {
     }
   }, []);
 
-  // ── v110：表情快捷互动 ──────────────────────────────────────────────
+  // ── 表情快捷互动 ──
   // 入列本机气泡（2.5s 后自动移除；联机 client 的气泡统一由 host 广播驱动）
   const pushEmote = useCallback((pid, emoteId) => {
     const item = { pid, emote: emoteId, ts: Date.now() };
@@ -952,7 +947,7 @@ function Game() {
     emoteTimersRef.current.push(t);
   }, []);
 
-  // v173：角色台词入列（3.8s 自动移除；全局 1.6s 冷却；同屏最多 3 条）
+  // 角色台词入列（3.8s 自动移除；全局 1.6s 冷却；同屏最多 3 条）
   const pushSay = useCallback((pid, text) => {
     if (!text || pid == null) return false;
     const now = Date.now();
@@ -1002,7 +997,7 @@ function Game() {
     scheduleAiEmoteReaction(emoteId, null);
     if (mode === 'multiplayer' && isHost) {
       const now2 = Date.now();
-      if (now2 - emoteGateRef.current >= EMOTE_GLOBAL_MS) { // v135：全桌节流同闸
+      if (now2 - emoteGateRef.current >= EMOTE_GLOBAL_MS) { // 全桌节流同闸
         emoteGateRef.current = now2;
         mpRef.current && mpRef.current.conns && mpRef.current.conns.forEach(ec => {
           if (ec.open) try { ec.send({ type: 'emote', pid: me.id, emote: emoteId }); } catch (e) {}
@@ -1020,10 +1015,10 @@ function Game() {
         if (data.subType === 'PAUSE') setPaused(true);
         else if (data.subType === 'RESUME') setPaused(false);
       } else if (data?.type === 'chat') {
-        // v106：client 接收侧同样清洗（host 已洗过，双保险防转发链外旁路）
+        // client 接收侧同样清洗（host 已洗过，双保险防转发链外旁路）
         setChatMsgs(prev => [...prev.slice(-50), { name: sanitizeChatName(data.name), text: sanitizeChatText(data.text), time: data.time }]);
       } else if (data?.type === 'emote') {
-        // v110：host 广播的表情气泡（pid 已由 host 校验）
+        // host 广播的表情气泡（pid 已由 host 校验）
         if (EMOTE_VALID.has(data.emote) && data.pid != null) pushEmote(data.pid, data.emote);
       }
     };
@@ -1032,7 +1027,7 @@ function Game() {
   }, [isHost, mode, connVersion, pushEmote]);
 
   const sendChat = useCallback(() => {
-    const text = sanitizeChatText(chatInput); // v106：发送侧统一清洗
+    const text = sanitizeChatText(chatInput); // 发送侧统一清洗
     if (!text) return;
     const myName = sanitizeChatName(st.players.find(p => p.isLocal)?.name || '我');
     if (isHost) {
@@ -1047,12 +1042,11 @@ function Game() {
     setChatInput('');
   }, [chatInput, isHost, st.players]);
 
-
-  // 批二：重连临时 peer 与 timer 引用（防僵尸 peer / 不可取消定时器累积）
+  // 批二：重连临时 peer 与 timer 引用
   const reconPeerRef = useRef(null);
   const reconTimersRef = useRef([]);
   const reconTimer = function (fn, ms) { const t = setTimeout(fn, ms); reconTimersRef.current.push(t); return t; };
-  // v106：联机玩家断线离席计时器（host 侧，pid -> timer）
+  // 联机玩家断线离席计时器（host 侧，pid -> timer）
   const leftTimersRef = useRef({});
   // 对局卸载时清理重连残留
   const reconCleanup = function () {
@@ -1089,7 +1083,7 @@ function Game() {
       try {
         const mp = mpRef.current;
         if (!mp || !mp.peer) {
-          try { reconPeerRef.current?.destroy?.(); } catch (e) {} //：销毁上一次重试的半成品 peer
+          try { reconPeerRef.current?.destroy?.(); } catch (e) {} // 销毁上一次重试的半成品 peer
           const newPeer = new Peer({ debug: 0, config: ICE_CONFIG });
           reconPeerRef.current = newPeer;
           newPeer.on('open', () => {
@@ -1228,9 +1222,9 @@ function Game() {
     broadcastState(st);
   }, [mode, isHost, st, broadcastState]);
 
-  // ── v133 P0-①：联机人类回合超时托管（host 权威）──────────────────────
-  // 挂机玩家会无限阻塞全场（此前只有 AI 有节奏）。player_turn 超时自动出首张牌，
-  // challenge_phase 超时自动放过（CONTINUE）；单机不受影响（mode 门）。
+  // ── v133 P0-①：联机人类回合超时托管（host 权威） ──
+  // 挂机玩家会无限阻塞全场。player_turn 超时自动出首张牌
+  // challenge_phase 超时自动放过（CONTINUE）；单机不受影响（mode 门）
   useEffect(() => {
     if (mode !== 'multiplayer' || !isHost || paused) return undefined;
     if (!st || !st.players) return undefined;
@@ -1262,7 +1256,7 @@ function Game() {
     return () => clearTimeout(t);
   }, [mode, isHost, paused, st]);
 
-  // v131：骰局广播——逐 client 发各自视角剥离态（别人骰盖盅；reveal/won 全场开盅）
+  // 骰局广播—
   useEffect(() => {
     if (gameKind !== 'dice' || mode !== 'multiplayer' || !isHost || !dst) return;
     const mp = mpRef.current;
@@ -1281,7 +1275,7 @@ function Game() {
     const handler = (data) => {
       if (data && data.type === 'state_sync') {
         dispatch({ type: 'SYNC_STATE', state: data.state });
-      } else if (data && data.type === 'dice_state_sync') { // v131：骰局同步接管（host 公开态）
+      } else if (data && data.type === 'dice_state_sync') { // 骰局同步接管（host 公开态）
         diceDispatch({ type: 'SYNC_DICE', state: data.state });
       } else if (data && data.type === 'meta') {
         if (data.subType === 'PAUSE') setPaused(true);
@@ -1337,7 +1331,7 @@ function Game() {
     if (st.spectateId !== null && st.curPlayer === st.spectateId) return; // 观战者由专门 effect 跳过
     const ai = st.players.find(p => p.id === st.curPlayer && !p.isHuman && p.alive);
     if (!ai) return;
-    // AI 主动技能策略——先发动技能，本拍不派 AI_PLAY（effect 重跑后再出牌，防陈旧手牌）
+    // AI 主动技能策略——先发动技能，本拍不派 AI_PLAY
     const skillPending = aiWantsSkill(st, ai.id);
     if (skillPending) {
       aiRef.current = setTimeout(() => sendAction({ type: 'SKILL_USE', pid: ai.id, skillId: roleOf(st, ai.id) }), aiDelay(300));
@@ -1345,7 +1339,7 @@ function Game() {
     }
     const aiOpts = {
       noise: (AI_NOISE[st.difficulty] || {}).play || 0,
-      // F3 出牌上限 + B1 局势感知
+      // 出牌上限 + B1 局势感知
       maxPlay: st.maxPlay ?? 5,
       persona: ai.persona || null,
       round: st.round,
@@ -1353,11 +1347,11 @@ function Game() {
       lastCaught: st.lastCaughtPid != null && st.lastCaughtPid === ai.id,
       frozen: activeFrozen(st, ai.id),
       blind: isBlackout(st), // 长夜：AI 也看不到自己的牌，盲打
-      frenzy: !!st.frenzy, // 狂化轮透传：J 万能失效（v83，外审#1）
+      frenzy: !!st.frenzy, // 狂化轮透传：J 万能失效
     };
     const localPlay = () => {
       const d = aiPlay(ai.hand, st.targetSuit, ai.personality, ai.customConfig, aiOpts);
-      aiHonestRef.current[ai.id] = d.honest; // v110：表情反应决策用（undefined=盲打未知）
+      aiHonestRef.current[ai.id] = d.honest; // 表情反应决策用（undefined=盲打未知）
       aiRef.current = setTimeout(() => {
         d.cards.length ? sendAction({ type: 'AI_PLAY', pid: ai.id, cards: d.cards }) : sendAction({ type: 'CONTINUE' });
       }, aiDelay(400 + Math.random() * 400));
@@ -1372,7 +1366,7 @@ function Game() {
         return { cards: d.cards };
       }).then(r => {
         if (cancelled || !r) return;
-        if (r.honest !== undefined) aiHonestRef.current[ai.id] = r.honest; // v110：LLM 局同样记录诚实度
+        if (r.honest !== undefined) aiHonestRef.current[ai.id] = r.honest; // LLM 局同样记录诚实度
         LlmAI.announce(ai.name, r, '出牌', r.cards.map(c => c.suit === 'J' ? 'J' : c.suit).join('+') + ' → 声明 ' + st.targetSuit);
         // 演出让位：LLM 等待本身即演出，结果就绪后 400ms 固定节奏即出
         aiRef.current = setTimeout(() => {
@@ -1414,10 +1408,9 @@ function Game() {
     const ai = st.players.find(p => p.id === st.curPlayer && !p.isHuman && p.alive);
     if (!ai) return;
     const lastP = st.players.find(p => p.id === st.lastClaim?.playerId);
-    // B2：读出牌者画像吹牌率（host 有权威 knownStats；单机同理）
+    // 读出牌者画像吹牌率（host 有权威 knownStats；单机同理）
     const kp = (st.knownStats || {})[st.lastClaim?.playerId];
     const bluffRate = kp && kp.bluffs + kp.honest > 0 ? kp.bluffs / (kp.bluffs + kp.honest) : null;
-    // v99 F2 迷雾移除：AI 与人类同等可见真实声称张数，质疑决策基于实际声称
     const should = aiChallenge(st.lastClaim?.count ?? 1, lastP?.hand.length ?? 0, st.round, st.difficulty, ai.personality, ai.customConfig, (AI_NOISE[st.difficulty] || {}).challenge || 0, {
       persona: ai.persona || null,
       round: st.round,
@@ -1429,7 +1422,7 @@ function Game() {
     const localChallenge = () => {
       aiRef.current = setTimeout(() => {
         if (should) {
-          sendAction({ type: 'CHALLENGE', cid: ai.id }); // v89：AI 一律普通质疑
+          sendAction({ type: 'CHALLENGE', cid: ai.id }); // AI 一律普通质疑
         } else {
           sendAction({ type: 'CONTINUE' });
         }
@@ -1516,7 +1509,7 @@ function Game() {
     return () => clearTimeout(t);
   }, [st.phase, st.curPlayer, st.skipId, paused, isMpClient]);
 
-  //：观战状态下事件播报自动继续（观战者无需手点"继续"，留 2.2s 读报时间）
+  // 观战状态下事件播报自动继续（观战者无需手点"继续"，留 2.2s 读报时间）
   useEffect(() => {
     if (isMpClient) return;
     if (st.spectateId === null) return;
@@ -1528,7 +1521,7 @@ function Game() {
     return () => clearTimeout(t);
   }, [st.phase, st.event, st.eventChoice, st.eventResult, st.spectateId, paused, isMpClient, sendAction]);
 
-  // P2-5：首次轮到玩家出牌时提示快捷键（每局一次；观战不弹）
+  // 5：首次轮到玩家出牌时提示快捷键（每局一次；观战不弹）
   const hkToastRef = useRef(false);
   useEffect(() => {
     if (hkToastRef.current) return;
@@ -1542,7 +1535,7 @@ function Game() {
 
   useEffect(() => { ftueCheck(st); }, [st]);
 
-  // 观战者：轮到时自动跳过；质疑阶段轮到时自动跟牌（观战者不能质疑）
+  // 观战者：轮到时自动跳过；质疑阶段轮到时自动跟牌
   const spectateToastRef = useRef(false);
   useEffect(() => {
     if (isMpClient) return;
@@ -1596,7 +1589,7 @@ function Game() {
     return () => window.removeEventListener('keydown', h);
   }, [st.phase, st.curPlayer, st.players, paused]);
 
-  // D4 快捷键：出牌阶段 1~9 选牌 / Space·Enter 出牌 / Z 清选（经 ld-hk 事件转发给 PlayerHand）
+  // 快捷键：出牌阶段 1~9 选牌 / Space·Enter 出牌 / Z 清选（经 ld-hk 事件转发给 PlayerHand）
   useEffect(() => {
     if (st.phase !== 'player_turn' || paused) return;
     const hm = st.players.find(p => p.id === st.curPlayer && p.isHuman && p.alive && p.isLocal);
@@ -1610,7 +1603,7 @@ function Game() {
     return () => window.removeEventListener('keydown', hk);
   }, [st.phase, st.curPlayer, st.players, paused]);
 
-  // D4 快捷键：Esc 关闭事件横幅（等价点"继续"）
+  // 快捷键：Esc 关闭事件横幅（等价点"继续"）
   useEffect(() => {
     if (st.phase !== 'event') return;
     const hk = e => { if (e.key === 'Escape') { e.preventDefault(); sendAction({ type: 'BEGIN_DEALING' }); } };
@@ -1618,7 +1611,7 @@ function Game() {
     return () => window.removeEventListener('keydown', hk);
   }, [st.phase, sendAction]);
 
-  // ── v173：角色台词——三个触发点（开局寒暄 / 被质疑开牌 / 终局）─────────
+  // ── 角色台词——三个触发点（开局寒暄 / 被质疑开牌 / 终局） ──
   // 纯本地演出：不经网络、不改引擎状态；联机各端各自演出（与表情的 host 广播不同，台词无一致性要求）
   const greetKeyRef = useRef(null);
   useEffect(() => { // 开局寒暄：每局一次，只让一位 AI 开口
@@ -1648,14 +1641,13 @@ function Game() {
     emoteTimersRef.current.push(t);
   }, [st.phase, st.players, st.lastClaim, gameKind, pushSay]);
 
-  // G1 成就：终局判定 + 解锁持久化 + toast（单机 / 联机房主；每局只算一次）
+  // 成就：终局判定 + 解锁持久化 + toast（单机 / 联机房主；每局只算一次）
   useEffect(() => {
     if (st.phase !== 'won' && st.phase !== 'lost' && st.phase !== 'draw') return;
     const key = st.phase + ':' + ((st.stats || {}).totalGames ?? 0);
     if (achDoneRef.current === key) return;
     achDoneRef.current = key;
-    // v173：终局台词——赢家是 AI 说胜词；人类赢则一位 AI 认栽（与成就同 key，每局一次）
-    // 注意：终局时对局屏整块卸载（行 511 active 门），气泡无处可挂 → 落到结算面板常驻展示
+    // 终局台词——赢家是 AI 说胜词；人类赢则一位 AI 认栽（与成就同 key，每局一次）
     try {
       setFinaleSay(null);
       if (gameKind === 'cards' && Math.random() < chatterScale()) {
@@ -1670,13 +1662,12 @@ function Game() {
         }
       }
     } catch (e) {}
-    // v135：成就保持 单机/host（判定依赖部分私密字段，客户端公开态不全）；对局历史改为全员记录——
-    // 此前联机 client 的结算「累计战绩」tab 永远空（host-only 写入），各自存档独立不冲突
+    // 成就保持 单机/host（判定依赖部分私密字段，客户端公开态不全）
     if (mode !== 'multiplayer' || isHost) {
       const newly = unlockAchievements(st);
-      if (newly.length) try { Sfx.play('uiAch'); } catch (e) {} // v171：成就解锁音
+      if (newly.length) try { Sfx.play('uiAch'); } catch (e) {} // 成就解锁音
       newly.slice(0, 3).forEach(a => toast.success('解锁成就「' + a.name + '」'));
-      // v172：角色档案记账——同桌 AI 各 +1 场，跨阈值弹解锁提示
+      // 角色档案记账——同桌 AI 各 +1 场，跨阈值弹解锁提示
       try { // 骰局走 dst 独立状态机不经此 effect，再以 gameKind 兜底——仅经典牌局口径（与成就一致）
         if (gameKindRef.current === 'dice') throw 0;
         const crossed = recordLoreGame(aiNamesInState(st));
@@ -1684,7 +1675,7 @@ function Game() {
       } catch (e) {}
       if (newly.length > 3) toast.info('另解锁 ' + (newly.length - 3) + ' 个成就，主菜单可查看');
     }
-    // D2：对局历史 + ELO（与成就同 key 去重，防 StrictMode/重渲染重复记录）
+    // 对局历史 + ELO（与成就同 key 去重，防 StrictMode/重渲染重复记录）
     try {
       const meIdx = st.players.findIndex(p => p.isHuman && p.isLocal);
       const idx = meIdx >= 0 ? meIdx : 0;
@@ -1761,10 +1752,10 @@ function Game() {
     }
   }, [mode, isHost]);
 
-  // ── v111/v131：大话骰 AI 回合驱动（单机+联机 host 侧；client 剥离态无 AI 骰不跑）──
+  // ── 大话骰 AI 回合驱动（单机+联机 host 侧；client 剥离态无 AI 骰不跑） ──
   useEffect(() => {
     if (gameKind !== 'dice' || !dst || dst.phase !== 'bid' || paused) return undefined;
-    if (mode === 'multiplayer' && !isHost) return undefined; // v131：AI 判定要读真实骰，host 权威
+    if (mode === 'multiplayer' && !isHost) return undefined; // AI 判定要读真实骰，host 权威
     const ai = dst.players[dst.curPlayer];
     if (!ai || !ai.isAI || !ai.alive) return undefined;
     const aliveCount = dst.players.filter(p => p.alive).length;
@@ -1783,13 +1774,13 @@ function Game() {
     return () => clearTimeout(t);
   }, [gameKind, dst, paused]);
 
-  // v111：骰子局轮盘演出完成后推进状态机
+  // 骰子局轮盘演出完成后推进状态机
   const onDiceRouletteDone = useCallback(() => {
-    sendDiceAction({ type: 'DICE_ROULETTE_DONE' }); // v131.1 修回归：演出收尾=推进重摇（REVEAL_DONE 是 reveal→roulette 的前置步，发错致 roulette 阶段卡死）
+    sendDiceAction({ type: 'DICE_ROULETTE_DONE' });
   }, []);
 
-  // v131：骰局动作统一联机门——client 只上报不乐观执行（开盅验点/生死必须 host 权威，
-  // 乐观执行会显示错误 total；RTT 内等待 dice_state_sync，回合制可接受）
+  // 骰局动作统一联机门—
+  // 乐观执行会显示错误 total；RTT 内等待 dice_state_sync，回合制可接受
   const sendDiceAction = useCallback((act) => {
     if (mode === 'multiplayer' && !isHost) {
       const conn = connRef.current;
@@ -1800,8 +1791,8 @@ function Game() {
   }, [mode, isHost]);
 
   const quitGame = useCallback(() => {
-    setGameKind('cards'); diceDispatch({ type: 'DICE_RESET' }); // v111：骰子局一并清理
-    reconCleanup(); // v106：退出同时清断线离席计时器与重连残留
+    setGameKind('cards'); diceDispatch({ type: 'DICE_RESET' }); // 骰子局一并清理
+    reconCleanup(); // 退出同时清断线离席计时器与重连残留
     const s = stRef.current;
     if (mode === 'multiplayer' && currentUser) {
       const penalty = calcQuitPenalty(s);
@@ -1838,7 +1829,7 @@ function Game() {
   }, [mode, isHost, currentUser]);
 
   const onBack = useCallback(() => {
-    reconCleanup(); // v106：返回大厅同时清断线离席计时器与重连残留
+    reconCleanup(); // 返回大厅同时清断线离席计时器与重连残留
     if (mode === 'multiplayer') {
       if (isHost) {
         if (mpRef.current?.conns) {
@@ -1889,7 +1880,7 @@ function Game() {
       delay: -Math.random() * 16,
     }));
   }, [themeName]);
-  // v105 超近景大飘絮（×4）：比尘埃大、飘得快——倾斜时晃动最猛，纵深第一载体
+  // 倾斜时晃动最猛，纵深第一载体
   const ambientFloats = useMemo(() => Array.from({ length: 4 }, () => ({
     left: 5 + Math.random() * 90,
     top: 20 + Math.random() * 75,
@@ -1899,21 +1890,18 @@ function Game() {
   })), []);
 
   return h('div', { style: { position: 'relative', minHeight: '100svh', overflow: 'hidden', zIndex: 2 } },
-    // v109：读屏播报区（视觉隐藏，aria-live 对状态变化自动念出）
+    // 读屏播报区（视觉隐藏，aria-live 对状态变化自动念出）
     h('div', { className: 'sr-only', 'aria-live': 'polite', role: 'status' }, srMsg),
     h('div', { className: 'bg-ambient', style: { position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 0 } },
-      // v103 深度分层容器（BgTilt 五档挂点，见 12-bg-tilt.js）：
       // far=远景大光斑(-180) / mid=烟烛暗角(-60) / near=悬浮粒子(+140，晃动最明显)
       h('div', { className: 'bg-far', style: { position: 'absolute', inset: 0 } },
-        // v126 P3 橡木背景：墙面（细密木纹+年轮亮线，仅酒馆主题）——铺底于光斑之下
+        // 铺底于光斑之下
         themeName === 'tavern' && h('div', { style: { position: 'absolute', inset: 0,
           background: 'var(--tex-wood, none), repeating-linear-gradient(180deg, transparent 0px, transparent 118px, rgba(200,163,106,0.05) 118px, rgba(200,163,106,0.05) 120px, transparent 120px, transparent 240px), linear-gradient(180deg, #33261701 0%, #2e2214 55%, #241a0f 100%)',
           opacity: 0.9 } }),
-        // v126 P3 橡木吧台台面：底部横向木板+顶边高光（吧台沿被灯照亮的金属感）
         themeName === 'tavern' && h('div', { style: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '16vh', minHeight: 90,
           background: 'var(--tex-bar, none), linear-gradient(180deg, #4a3620 0%, #3c2c19 40%, #2f2213 100%)',
           boxShadow: '0 -1px 0 rgba(233,200,119,0.22), 0 -4px 14px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,235,190,0.08)' } }),
-        // v105b 大气透视：远墙整体蒙薄雾（远处朦胧、近景粒子锐利——静态深度线索，零运行时成本）
         h('div', { style: { position: 'absolute', inset: 0, background: 'rgba(32,20,10,0.24)' } }),
         h('div', { style: { position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: 900, height: 600, background: 'radial-gradient(ellipse at 50% 0%,var(--c-glow-top) 0%,var(--c-glow-side) 30%,transparent 70%)' } }),
         h('div', { style: { position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: 600, height: 350, background: 'radial-gradient(ellipse at 50% 0%,var(--c-glow-top2) 0%,transparent 60%)', animation: 'pulse 4s ease-in-out infinite' } }),
@@ -1935,14 +1923,13 @@ function Game() {
             ? ambientDusts.map((d, i) => h('div', { key: 'ember' + i, className: 'ambient-ember', style: { left: d.left + '%', top: d.top + '%', width: d.size, height: d.size, animationDuration: d.dur + 's', animationDelay: d.delay + 's' } }))
             : ambientDusts.map((d, i) => h('div', { key: 'dust' + i, className: 'ambient-dust', style: { left: d.left + '%', top: d.top + '%', width: d.size, height: d.size, animationDuration: d.dur + 's', animationDelay: d.delay + 's' } }))),
       ),
-      // v105 超近景飘絮层（z=+330，六层深度档最近端）：倾斜时晃动最猛
       h('div', { className: 'bg-float', style: { position: 'absolute', inset: 0 } },
         ...ambientFloats.map((d, i) => h('div', { key: 'float' + i, className: 'ambient-float', style: { left: d.left + '%', top: d.top + '%', width: d.size, height: d.size, animationDuration: d.dur + 's', animationDelay: d.delay + 's' } })),
       ),
     ),
     screen === 'idle' && h(MainMenu, {
       onStart: startSingle,
-      onMultiplayer: (pm, diff) => { // v140：配置屏携带玩法/难度进大厅预选
+      onMultiplayer: (pm, diff) => { // 配置屏携带玩法/难度进大厅预选
         mpEntryRef.current = { playMode: pm || 'cards', difficulty: diff || 'normal' };
         if (currentUser) setScreen('lobby');
         else setAuthMode(true);
@@ -1957,15 +1944,13 @@ function Game() {
         setScreen('lobby'); }, onClose: () => setAuthMode(false) }),
     screen === 'lobby' && h(Lobby, { entryMode: mpEntryRef.current, onStart: startSingle, onMultiStart: startMulti, onBack, user: currentUser, onLogout: () => { clearSession();
         setCurrentUser(null); } }),
-    // ── v111：骰子模式对局屏（平行状态机 dst 驱动，单机限定）──
+    // ── 骰子模式对局屏（平行状态机 dst 驱动，单机限定） ──
     screen === 'playing' && gameKind === 'dice' && dst && h(DiceTable, { dst, dispatch: sendDiceAction, onQuit: quitGame, onRouletteDone: onDiceRouletteDone, myPid: (mode === 'multiplayer' && !isHost && localPlayerIdRef.current != null) ? localPlayerIdRef.current : 0, skipPenalty: skipPenaltyRef.current }),
-    screen === 'playing' && active && h('div', { key: 'screen-playing', style: { animation: 'fade-in 0.35s ease' } }, //：对局屏切入淡入（Fragment→div 包裹；纯 opacity 不影响 fixed 子元素与布局）
-      // v133 P0-③：对局内房号（掉线/杀后台后重新加入的锚点）
+    screen === 'playing' && active && h('div', { key: 'screen-playing', style: { animation: 'fade-in 0.35s ease' } }, // 对局屏切入淡入（Fragment→div 包裹；纯 opacity 不影响 fixed 子元素与布局）
       mode === 'multiplayer' && roomIdRef.current && h('div', {
         title: '点击复制房号', onClick: () => { try { navigator.clipboard.writeText(roomIdRef.current); toast.info('房号已复制'); } catch (e) {} },
         style: { position: 'fixed', top: 8, right: 10, zIndex: 30, fontSize: 11, color: 'var(--c-text-faint)', background: 'rgba(0,0,0,0.25)', padding: '2px 10px', borderRadius: 10, pointerEvents: 'auto', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, userSelect: 'none' } },
         '房间 ' + roomIdRef.current, h(Icon.Copy, { size: 10 })),
-      // v133 P0-②：断线横幅（host 本地判定 + client 经 meta 同步；1s tick 倒计时）
       mode === 'multiplayer' && leftAnn && h(LeftBanner, { key: 'left-banner', name: leftAnn.name, deadline: leftAnn.deadline }),
       st.frenzy && h('div', { className: 'frenzy-overlay' }),
       detailPid != null && h(PlayerDetailPanel, { st, pid: detailPid, onClose: () => setDetailPid(null) }),
@@ -1994,7 +1979,7 @@ function Game() {
         style: { padding: '6px 12px', margin: '8px 10px', display: 'flex', flexDirection: 'column', gap: 4, background: st.frenzy ? 'rgba(40,8,8,0.92)' : undefined }
       },
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
-          // P3-8：顶栏小按钮热区扩容（padding 撑触控面 + 负 margin 保持视觉密度）
+          // 8：顶栏小按钮热区扩容（padding 撑触控面 + 负 margin 保持视觉密度）
           h('button', { className: 'btn btn-ghost', style: { padding: '8px 10px', margin: '-7px -2px', fontSize: 12, color: 'var(--c-danger)', flexShrink: 0 }, onClick: () => setQuitConfirm(true) }, '退出'),
           isHost && h('button', { className: 'btn btn-ghost', style: { padding: '8px 10px', margin: '-7px -2px', fontSize: 12, color: paused ? 'var(--c-success)' : 'var(--c-accent)', flexShrink: 0 }, onClick: togglePause }, paused ? '继续' : '暂停'),
           h('button', { className: 'btn btn-ghost', title: '快捷键说明', style: { padding: '8px 10px', margin: '-7px -2px', display: 'inline-flex', alignItems: 'center', color: 'var(--c-ice)', flexShrink: 0 }, onClick: () => setHkHint(v => !v) }, h(Icon.Keyboard, { size: 13 })),
@@ -2062,19 +2047,19 @@ function Game() {
             isClaimer = st.lastClaim?.playerId === opp.id;
           const handLen = opp.hand?.length || opp.handCount || 0,
             libLen = opp.library?.length || opp.libraryCount || 0;
-          // v110：该对手最近的表情气泡（2.5s 内）
+          // 该对手最近的表情气泡（2.5s 内）
           const oppEmote = (() => {
             for (let i = emotes.length - 1; i >= 0; i--) if (emotes[i].pid === opp.id) return emotes[i];
             return null;
           })();
           const oppEmoteDef = oppEmote && EMOTE_LIST.find(e => e.id === oppEmote.emote);
-          // v173：该对手当前的台词气泡（与表情气泡错位不重叠）
+          // 该对手当前的台词气泡（与表情气泡错位不重叠）
           const oppSay = dead ? null : (() => { for (let i = says.length - 1; i >= 0; i--) if (says[i].pid === opp.id) return says[i]; return null; })();
           return h('div', { key: opp.id, onClick: () => setDetailPid(opp.id), title: '查看' + opp.name + '的状态', style: { cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, opacity: dead ? 0.4 : 1, transition: 'opacity 0.3s', border: `1px solid ${isCur && !dead ? 'hsl(0 45% 32%)' : 'var(--c-border-soft)'}`, borderRadius: 8, padding: '8px 12px', background: isCur && !dead ? 'rgba(180,30,30,0.08)' : 'transparent', position: 'relative' } },
             oppEmoteDef && h('div', { key: 'emote' + oppEmote.ts, className: 'emote-bubble', title: oppEmoteDef.label, style: { position: 'absolute', top: -30, left: '50%', transform: 'translateX(-50%)', zIndex: 30, background: 'var(--c-input-bg)', border: '1px solid var(--c-border)', borderRadius: 999, padding: '3px 10px', display: 'flex', alignItems: 'center', color: 'var(--c-text-bright)', boxShadow: '0 4px 12px rgba(0,0,0,0.45)', pointerEvents: 'none' } },
               h(Icon[oppEmoteDef.icon] || Icon.EmoteAsk, { size: 18 }),
             ),
-            // v173：角色台词气泡（3.8s 自动消失；有表情气泡时上移一行错位）——对手卡直接子级
+            // 角色台词气泡（3.8s 自动消失；有表情气泡时上移一行错位）——对手卡直接子级
             oppSay && h('div', { key: 'say' + oppSay.ts, style: { position: 'absolute', top: oppEmoteDef ? -62 : -34, left: '50%', transform: 'translateX(-50%)', zIndex: 31, maxWidth: 190, width: 'max-content', background: 'var(--c-input-bg)', border: '1px solid var(--c-accent-dim, var(--c-accent))', borderRadius: 10, padding: '4px 10px', fontSize: 12, lineHeight: 1.45, color: 'var(--c-text-bright)', boxShadow: '0 4px 12px rgba(0,0,0,0.45)', pointerEvents: 'none', whiteSpace: 'normal', textAlign: 'center', animation: 'emote-pop 0.3s ease' } }, oppSay.text),
             h('div', {
               style: {
@@ -2093,7 +2078,7 @@ function Game() {
             },
               dead ? h('div', { style: { color: 'var(--c-text-faint)' } }, h(Icon.Skull, { size: isCur ? 22 : 18 })) : h('div', { style: { color: 'var(--c-accent)' } }, aiCrest(opp, isCur ? 24 : 20) || h(Icon.User, { size: isCur ? 22 : 18 })),
               isCur && !dead && h('div', { style: { position: 'absolute', bottom: -4, right: -4, width: 12, height: 12, borderRadius: '50%', background: 'var(--c-danger)', border: '2px solid hsl(0 30% 3%)' } }),
-              // v134：掉线角标——横幅之外常驻提示（头像左上，黄点+断线图标），重连即随 leftAnn 清除
+              // 掉线角标——横幅之外常驻提示（头像左上，黄点+断线图标），重连即随 leftAnn 清除
               !dead && leftAnn && leftAnn.pid === opp.id && h('div', { title: opp.name + ' 掉线中', style: { position: 'absolute', top: -4, left: -4, width: 16, height: 16, borderRadius: '50%', background: 'hsl(40 85% 55%)', border: '2px solid hsl(0 20% 8%)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 5, animation: 'pulse-glow 1.5s ease-in-out infinite' } },
                 h(Icon.WifiOff || Icon.Wifi, { size: 9, style: { color: 'hsl(0 20% 8%)' } })),
             ),
@@ -2113,7 +2098,7 @@ function Game() {
           );
         }),
       ),
-      // v110：自己的表情气泡（主屏层 fixed 底部居中，任意 phase 可见；2.5s 消散）
+      // 自己的表情气泡（主屏层 fixed 底部居中，任意 phase 可见；2.5s 消散）
       (() => {
         const meP = st.players.find(p => p.isLocal);
         if (!meP) return null;
@@ -2134,7 +2119,7 @@ function Game() {
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, border: '1px solid var(--c-border)', borderRadius: 999, padding: '6px 18px', background: 'var(--c-input-bg)' } },
           h('span', { style: { fontSize: 12, color: 'var(--c-text-dim)' } }, '目标牌面'),
           h('span', { style: { fontSize: 24, fontWeight: 'bold', display: 'flex', gap: 2 } },
-            (st.targetSuit || 'A').split('').map((ch, i) => h('span', { key: i, style: { color: SUIT_COLOR[ch] || '#fff' } }, i > 0 ? '·' + ch : ch)), // A3：双色 'AK' → 'A·K'
+            (st.targetSuit || 'A').split('').map((ch, i) => h('span', { key: i, style: { color: SUIT_COLOR[ch] || '#fff' } }, i > 0 ? '·' + ch : ch)), // 双色 'AK' → 'A·K'
           ),
         ),
         st.tableCards.length > 0 && h('div', {
@@ -2152,7 +2137,7 @@ function Game() {
             const yOff = Math.abs(offset) * 3;
             return h('div', {
               key: c.id,
-              //：轮盘阶段整叠扫向弃牌堆（左下），reveal 阶段保持亮牌
+              // 轮盘阶段整叠扫向弃牌堆（左下），reveal 阶段保持亮牌
               className: st.phase === 'roulette' ? 'animate-card-sweep' : 'animate-card-deal',
               style: {
                 animationDelay: `${st.phase === 'roulette' ? i * 0.07 : i * 0.1}s`,
@@ -2324,7 +2309,6 @@ function Game() {
         );
       })(),
       h(PlayerHand, {
-        // v145 短板 4：联机 host 视角不展示他人手牌（引擎内部仍持全量牌用于质疑裁决）
         hand: visibleHand(curP, { multiplayer: mode === 'multiplayer', isHost: isHost }),
         targetSuit: st.targetSuit,
         onPlay,
@@ -2358,7 +2342,7 @@ function Game() {
             return h('p', { key: i, style: { fontSize: 12, color: 'hsl(42 25% 68%)', lineHeight: 1.7, margin: 0 } }, '· ' + l);
           }),
         ),
-        // ── C2：抉择事件选择 UI（未选时渲染；本机为 chooser 时可点）──
+        // ── 抉择事件选择 UI（未选时渲染；本机为 chooser 时可点） ──
         st.event.choices && st.eventChoice && !st.eventResult && (function () {
           const evT = I18N[getLang()].events[st.event.type] || {};
           const chooser = st.players.find(function (p) { return p.id === st.eventChoice.chooserId; });
@@ -2373,7 +2357,7 @@ function Game() {
                 key: c.id,
                 disabled: !isMyPick,
                 className: 'btn ' + (c.risk >= 0.5 ? 'btn-outline' : 'btn-primary'),
-                // P3-9：高风险项警示描边（暗红边+左侧警示条），配合已有 ⚠ 前缀，颜色语义与风险一致
+                // 9：高风险项警示描边（暗红边+左侧警示条），配合已有 ⚠ 前缀，颜色语义与风险一致
                 style: { width: '100%', textAlign: 'left', padding: '10px 14px', opacity: isMyPick ? 1 : 0.5, cursor: isMyPick ? 'pointer' : 'not-allowed', ...(c.risk >= 0.5 ? { borderColor: 'hsl(0 45% 38%)', boxShadow: 'inset 3px 0 0 hsl(0 55% 45%)' } : {}) },
                 onClick: function () { if (isMyPick) sendAction({ type: 'EVENT_CHOICE', choiceId: c.id }); },
               },
@@ -2413,19 +2397,19 @@ function Game() {
           ),
           h('span', { style: { fontSize: 12, color: 'var(--c-text-dim)' } }, (st.winner.survivedCount || 0) + ' 次轮盘存活 · ' + (st.winner.bluffSuccessCount || 0) + ' 次诈牌得手'),
         ),
-        // v173：终局定场台词（赢家 AI 的胜词 / 败者的认栽；仅取自已解锁生平）
+        // 终局定场台词（赢家 AI 的胜词 / 败者的认栽；仅取自已解锁生平）
         finaleSay && h('div', { style: { margin: '12px auto 0', padding: '8px 12px', maxWidth: 320, border: '1px solid hsla(42,60%,40%,0.35)', borderRadius: 10, background: 'hsla(42,60%,40%,0.08)', textAlign: 'left', animation: 'emote-pop 0.35s ease' } },
           h('div', { style: { fontSize: 12, fontWeight: 600, color: 'var(--c-accent)', marginBottom: 3 } }, finaleSay.name),
           h('div', { style: { fontSize: 13, lineHeight: 1.5, color: 'var(--c-text)' } }, '“' + finaleSay.text + '”'),
         ),
-        // D2：终局面板三 tab（单局数据 / 累计战绩 / 历史趋势）
+        // 终局面板三 tab（单局数据 / 累计战绩 / 历史趋势）
         h('div', { style: { display: 'flex', gap: 6, marginTop: 20 } },
           ['单局数据', '累计战绩', '历史趋势'].map((label, i) =>
             h('button', { key: i, className: 'btn ' + (resultTab === i ? 'btn-primary' : 'btn-outline'), style: { flex: 1, padding: '6px 0', fontSize: 12, borderRadius: 8 }, onClick: () => setResultTab(i) }, label),
           ),
         ),
         resultTab === 1 && h('div', { className: 'panel', style: { margin: '12px 0', padding: 16, textAlign: 'left' } },
-          // D2：ELO 徽章
+          // ELO 徽章
           endHistory && h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 } },
             h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8 } },
               h('span', { style: { fontSize: 18, fontWeight: 'bold', color: 'var(--c-accent)' } }, endHistory.elo),
@@ -2444,7 +2428,7 @@ function Game() {
             h('span', { style: { color: 'var(--c-text-dim)' } }, '最长连胜'), h('span', { style: { textAlign: 'right' } }, st.stats.maxWinStreak),
             st.stats.totalGames > 0 && h(Fragment, null, h('span', { style: { color: 'var(--c-text-dim)' } }, '胜率'), h('span', { style: { textAlign: 'right' } }, `${Math.round(st.stats.wins / st.stats.totalGames * 100)}%`)),
           ),
-          // D2：最近 20 局 ELO 折线
+          // 最近 20 局 ELO 折线
           endHistory && h('div', { style: { marginTop: 14 } },
             h('div', { style: { fontSize: 12, fontWeight: 600, marginBottom: 6, color: 'var(--c-accent)' } }, 'ELO 走势（最近 20 局）'),
             h(LineChart, { matches: endHistory.matches }),
@@ -2496,7 +2480,7 @@ function Game() {
               h('div', { style: { color: 'hsl(280 60% 65%)', display: 'flex', alignItems: 'center', gap: 2 } }, h(Icon.Masks, { size: 10 }), '' + (p.bluffSuccessCount || 0)),
             )),
           ),
-          // ── v108：酒客档案——本场行为 → 动态称号+引语（竞品 guest-profile 思路）──
+          // ── 酒客档案——本场行为 → 动态称号+引语（竞品 guest-profile 思路） ──
           (() => {
             const me = st.players.find(p => p.isLocal);
             if (!me) return null; // 观战视角无档案
@@ -2511,7 +2495,7 @@ function Game() {
           })(),
         ),
         resultTab === 2 && (() => {
-          // D2：历史趋势——最近 20 局五维雷达（出牌/质疑/中枪/撒谎/复活）
+          // 历史趋势——最近 20 局五维雷达（出牌/质疑/中枪/撒谎/复活）
           const aggRes = endHistory ? aggregateDims(endHistory.matches, 20) : aggregateDims([], 20);
           const hist = endHistory ? endHistory.matches.slice(0, 20) : [];
           const w = hist.filter(m => m.result === 'win').length, l = hist.filter(m => m.result === 'loss').length;
@@ -2537,7 +2521,7 @@ function Game() {
               h('button', { className: 'btn btn-outline', onClick: onBack }, h(Icon.ArrowLeft, { size: 14 }), '返回菜单'),
             ),
         ),
-        // ── D1：回放入口（联机客户端隐藏——客户端没有完整日志）──
+        // ── 回放入口（联机客户端隐藏——客户端没有完整日志） ──
         !isMpClient && h('div', { style: { display: 'flex', gap: 12, justifyContent: 'center', marginTop: 10 } },
           h('button', {
             className: 'btn btn-sm btn-outline', disabled: !Replay.actions.length,
@@ -2563,7 +2547,7 @@ function Game() {
         h('p', { style: { fontSize: 14, color: 'var(--c-text-dim)' } }, '正在尝试重新连接...'),
       ),
     ),
-    // ── D1：回放查看器（最高层覆盖）──
+    // ── 回放查看器（最高层覆盖） ──
     replayOpen && h(ReplayView, { data: replayOpen.data, onClose: () => setReplayOpen(null) }),
     paused && h('div', { className: 'overlay' },
       h('div', { className: 'panel', style: { textAlign: 'center', padding: 32 } },
@@ -2572,7 +2556,7 @@ function Game() {
         isHost && h('button', { className: 'btn btn-primary', onClick: () => setPaused(false), style: { marginTop: 16 } }, h(Icon.Play, { size: 16 }), '继续游戏'),
       ),
     ),
-    // ── P1-1：退出二次确认（防误触毁局；联机局明示信誉分代价）──
+    // ── 1：退出二次确认（防误触毁局；联机局明示信誉分代价） ──
     quitConfirm && h('div', { className: 'overlay', onClick: e => { if (e.target === e.currentTarget) setQuitConfirm(false); } },
       h('div', { className: 'panel animate-slide-up', style: { textAlign: 'center', padding: 28, width: '90%', maxWidth: 340 } },
         h('h2', { style: { fontFamily: 'var(--font-title)', fontSize: 18, fontWeight: 'bold', marginBottom: 10 } }, '退出游戏'),
@@ -2587,7 +2571,7 @@ function Game() {
         ),
       ),
     ),
-    // ── v110：表情快捷栏（单机/联机通用，右下角固定；联机时为聊天按钮让位）──
+    // ── 表情快捷栏（单机/联机通用，右下角固定；联机时为聊天按钮让位） ──
     screen === 'playing' && active && h('div', { style: { position: 'fixed', right: 16, bottom: mode === 'multiplayer' ? 76 : 16, zIndex: 60, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 } },
       emoteOpen && h('div', { className: 'panel animate-slide-up', style: { display: 'flex', gap: 6, padding: '8px 10px', borderRadius: 999, alignItems: 'center' } },
         EMOTE_LIST.map(e => h('button', {
@@ -2610,7 +2594,7 @@ function Game() {
       chatOpen && h('div', { className: 'panel', style: { width: 280, maxHeight: 320, display: 'flex', flexDirection: 'column', marginBottom: 8, padding: 0, overflow: 'hidden' } },
         h('div', { style: { padding: '10px 12px', borderBottom: '1px solid var(--c-border)', fontSize: 12, fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
           '聊天',
-          h('button', { className: 'btn btn-sm btn-ghost', onClick: () => setChatOpen(false), style: { padding: '12px 14px', margin: '-10px -12px', height: 'auto' } }, '✕'), // P3-8：热区扩至约40px，负margin保持视觉占位
+          h('button', { className: 'btn btn-sm btn-ghost', onClick: () => setChatOpen(false), style: { padding: '12px 14px', margin: '-10px -12px', height: 'auto' } }, '✕'), // 8：热区扩至约40px，负margin保持视觉占位
         ),
         h('div', { style: { flex: 1, overflowY: 'auto', padding: 8, display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200 } },
           chatMsgs.length === 0 && h('div', { style: { fontSize: 12, color: 'var(--c-text-dim)', textAlign: 'center', padding: 16 } }, '暂无消息'),

@@ -1,11 +1,11 @@
 // @ts-nocheck
-// ═══ 联机大厅 ═══════════════════════════════════════════════════
+// ── 联机大厅 ──
 // 依赖：依赖 40-icons（Icon）+ 40-audio（Sfx）
-// ── 联机大厅 ──────────────────────────────────────────────────────────
-function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { // v140：entryMode={playMode,difficulty} 门户预选
+// ── 联机大厅 ──
+function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { // entryMode={playMode,difficulty} 门户预选
   const [view, setView] = useState('menu');
   const [roomId, setRoomId] = useState('');
-  const [code, setCode] = useState(() => { try { return localStorage.getItem('ld_last_room') || ''; } catch (e) { return ''; } }); // v134：预填上次房号
+  const [code, setCode] = useState(() => { try { return localStorage.getItem('ld_last_room') || ''; } catch (e) { return ''; } }); // 预填上次房号
   const [name, setName] = useState(() => user?.name || (localStorage.getItem('__ld_name') || '').trim() || '玩家');
   const [players, setPlayers] = useState([]);
   const [isHost, setIsHost] = useState(false);
@@ -13,8 +13,8 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
   const [netTest, setNetTest] = useState({ running: false, result: null, error: null });
   const [myPlayerId, setMyPlayerId] = useState(null);
   const myPlayerIdRef = useRef(null);
-  const [mpDifficulty, setMpDifficulty] = useState((entryMode && entryMode.difficulty) || 'normal'); // v140：预选
-  const [mpPlayMode, setMpPlayMode] = useState((entryMode && entryMode.playMode) || 'cards'); // v131/v140：联机玩法（门户预选）
+  const [mpDifficulty, setMpDifficulty] = useState((entryMode && entryMode.difficulty) || 'normal'); // 预选
+  const [mpPlayMode, setMpPlayMode] = useState((entryMode && entryMode.playMode) || 'cards');
   const [joining, setJoining] = useState(false);
   const playersRef = useRef([]);
   useEffect(() => { playersRef.current = players; }, [players]);
@@ -24,7 +24,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
   const [browsing, setBrowsing] = useState(false);
   const mpDifficultyRef = useRef('normal');
   useEffect(() => { mpDifficultyRef.current = mpDifficulty; }, [mpDifficulty]);
-  const roomIdRef = useRef(''); // 修复： 起 beacon info 引用未定义的 roomIdRef 致应答抛错（公开房间列表恒空）
+  const roomIdRef = useRef('');
   useEffect(() => { roomIdRef.current = roomId; }, [roomId]);
   const mpRef = useRef(null);
   useEffect(() => { localStorage.setItem('__ld_name', name); }, [name]);
@@ -173,7 +173,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
               capacity: 4,
               inGame: !!mpRef.current?.inGame,
               difficulty: mpDifficultyRef.current,
-              // v145 短板 5：准备进度进房间卡片——玩家不进房间也知道还差谁
+              // 玩家不进房间也知道还差谁
               readyCount: playersRef.current.filter(p => p.ready).length,
             }), { onReclaim: (rc) => { if (mpRef.current) mpRef.current.slotPeer = rc.peer; } }).then(claimed => {
               if (claimed && mpRef.current) {
@@ -252,7 +252,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
     tryCreate(genId());
   }, [cleanup, name, user]);
 
-  /* ：加入主体（可重试）。joinRoom 负责校验，这里负责握手与超时自动重试 */
+  /* 加入主体（可重试）。joinRoom 负责校验，这里负责握手与超时自动重试 */
   const joinRoomInner = (c, isRetry) => {
     let retryDone = isRetry;
     try {
@@ -289,7 +289,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
             setMyPlayerId(data.playerId);
             myPlayerIdRef.current = data.playerId;
             setPlayers(prev => prev.map(p => ({ ...p, isLocal: p.id === data.playerId })));
-            // v145 短板 5：加入即准备——省掉一次点击，也让房主在大厅列表里就能看到还差谁
+            // 省掉一次点击，也让房主在大厅列表里就能看到还差谁
             try { conn.send({ type: 'ready', playerId: data.playerId, name: name, ready: true }); } catch (e) {}
           } else if (data?.type === 'player_list') {
             setPlayers(prev => {
@@ -313,8 +313,8 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
               ...p,
               isLocal: p.id === myId
             }));
-            try { localStorage.setItem('ld_last_room', roomId); } catch (e) {} // v134：记住房号供下次预填
-            onMultiStart(roomId, gamePlayers, false, mpRef.current, mpDifficulty, data.playMode || 'cards'); // v131：玩法随开局下发
+            try { localStorage.setItem('ld_last_room', roomId); } catch (e) {} // 记住房号供下次预填
+            onMultiStart(roomId, gamePlayers, false, mpRef.current, mpDifficulty, data.playMode || 'cards'); // 玩法随开局下发
           }
         });
         conn.on('error', (e) => {
@@ -332,7 +332,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
         });
         setTimeout(() => {
           if (connected) return;
-          //：首次握手超时——销毁泄漏的 peer 后自动静默重试一次，二次失败才报错
+          // 首次握手超时——销毁泄漏的 peer 后自动静默重试一次，二次失败才报错
           cleanup();
           if (!retryDone) {
             retryDone = true;
@@ -370,10 +370,8 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
     joinRoomInner(c, false);
   }, [code, cleanup, name, user]);
 
-
   // 公开房间探测（beacon 槽位协议）
-  // v145 短板 2/3：①首房即时渲染（不等整轮扫完）②常态轮询（不必手动点刷新）
-  //            ③溢出区起点轮转（槽位挤满时房间不再隐身）④跨轮合并（列表不闪烁）
+  //            ③溢出区起点轮转④跨轮合并（列表不闪烁）
   const probeOffsetRef = useRef(0);   // 溢出区扫描起点：每轮 +8 步进，36 槽全覆盖
   const seenRoomsRef = useRef({});     // code -> { room, lastSeen }：跨轮合并，30s 未见即下线
   const sortRooms = useCallback((list) => [...(list || [])].sort(
@@ -397,7 +395,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
       }).then(list => {
         const now = Date.now();
         (list || []).forEach(r => { seenRoomsRef.current[String(r.code)] = { room: r, lastSeen: now }; });
-        // 连续 3 轮（30s）没再出现 → 认定房主已下线
+        // 连续 3 轮没再出现 → 认定房主已下线
         Object.keys(seenRoomsRef.current).forEach(code => {
           if (now - seenRoomsRef.current[code].lastSeen > 30000) delete seenRoomsRef.current[code];
         });
@@ -503,7 +501,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
       h('button', { className: 'btn btn-outline btn-sm', onClick: browseRooms, disabled: browsing },
         h(Icon.RefreshCw, { size: 14 }), browsing ? '搜索中...' : '刷新'),
       browsing && h(Icon.Loader2, { size: 15 }),
-      // v145：扫描进度实时可见——不再是「空白等待 15 秒」
+      // 扫描进度实时可见—
       rooms !== null && rooms.length > 0 && h('span', { style: { fontSize: 12, color: 'var(--c-text-dim)' } },
         browsing ? '已找到 ' + rooms.length + ' 桌，继续扫描中…' : '已找到 ' + rooms.length + ' 桌（每 10 秒自动刷新）'),
     ),
@@ -532,7 +530,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
                   h('div', { style: { fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, (r.hostName || '房主') + ' 的房间'),
                   h('div', { style: { fontSize: 12, color: 'hsl(0 0% 55%)' } },
                     `${r.playerCount ?? 1}/${r.capacity ?? 4} 人` +
-                    // v145：准备进度直接显示在列表里
+                    // 准备进度直接显示在列表里
                     (r.readyCount != null ? ` · ${r.readyCount} 人已准备` : '')),
                 ),
                 h('span', {
@@ -554,7 +552,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
       className: 'input',
       style: { maxWidth: 280, textAlign: 'center', fontSize: 18, letterSpacing: '0.3em', fontFamily: 'monospace' },
       value: code,
-      // P2-6：手机弹数字键盘 + 自动聚焦 + 清洗非法字符（房号字符集=大写字母+2-9）
+      // 6：手机弹数字键盘 + 自动聚焦 + 清洗非法字符（房号字符集=大写字母+2-9）
       inputMode: 'numeric',
       autoFocus: true,
       onChange: e => setCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, '')),
@@ -616,7 +614,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
     h('div', { style: { width: '100%', maxWidth: 340 } },
       h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, padding: '0 4px' } },
         h('span', { style: { fontSize: 14, fontWeight: 600, color: 'hsl(30 15% 80%)' } }, h(Icon.Users, { size: 13 }), ` 玩家 (${players.length}/4)`),
-        // v145：准备进度实时可见——不用挨个问「好了吗」
+        // 准备进度实时可见——不用挨个问「好了吗」
         h('span', { style: { fontSize: 12, color: 'var(--c-text-dim)' } },
           `已准备 ${players.filter(p => p.ready).length}/${players.filter(p => !p.isAI).length} 人`),
         isHost && players.length < 4 && h('button', { className: 'btn btn-sm btn-outline', onClick: addAI, style: { padding: '4px 10px', fontSize: 12 } }, h(Icon.Bot, { size: 12 }), '添加AI'),
@@ -704,8 +702,8 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
           placeholder: '输入昵称',
           maxLength: 8
         }),
-        // v144：大厅难度选择已删——难度统一在门户配置屏选定，随开局下发（mpDifficulty 保留 entryMode 预选）
-        // v131：联机玩法选择（host 权威；骰局 2~4 人开局，牌局固定 4 人）
+        // 大厅难度选择已删——难度统一在门户配置屏选定，随开局下发（mpDifficulty 保留 entryMode 预选）
+        // 联机玩法选择（host 权威；骰局 2~4 人开局，牌局固定 4 人）
         h('div', { style: { marginTop: 12 } },
           h('p', { style: { fontSize: 12, color: 'var(--c-text-dim)', marginBottom: 6, textAlign: 'left' } }, '玩法：'),
           h('div', { style: { display: 'flex', gap: 8 } },
@@ -723,8 +721,8 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
         ),
         h('button', {
           className: 'btn btn-primary btn-lg',
-          // v131：牌局固定 4 人；骰局 2~4 人
-          // v145 短板 1/5：扑克不再硬卡 4 名真人——AI 会补位到 4（v137 只给骰局放开了这道门槛）
+          // 牌局固定 4 人；骰局 2~4 人
+          // AI 会补位到 4
           disabled: players.filter(p => !p.isAI).length < 1 || players.length > 4 || !players.every(p => p.ready) || players.some(p => (p.reputation ?? 100) < 30),
           onClick: () => {
             if (players.some(p => (p.reputation ?? 100) < 30)) { toast.error('有玩家信誉分低于30，无法开始'); return; }
@@ -733,13 +731,12 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
                 try { if (c.open) c.send({ type: 'game_start', players: players, playMode: mpPlayMode }); } catch (e) {}
               });
             }
-            try { localStorage.setItem('ld_last_room', roomId); } catch (e) {} // v134：记住房号供下次预填
+            try { localStorage.setItem('ld_last_room', roomId); } catch (e) {} // 记住房号供下次预填
             onMultiStart(roomId, players, isHost, mpRef.current, mpDifficulty, mpPlayMode);
           },
           style: { width: '100%', marginTop: 8 }
         }, mpPlayMode === 'dice'
           ? (players.length >= 4 ? '开始游戏（满员）' : `开始游戏（AI 补位 ${4 - players.length} 名）`)
-          // v145：扑克同样支持 AI 补位，不再要求凑满 4 名真人
           : (players.length < 4 ? `开始游戏（AI 补位 ${4 - players.length} 名）` : (!players.every(p => p.ready) ? '等待所有玩家准备' : (players.some(p => (p.reputation ?? 100) < 30) ? '有玩家信誉分不足' : '开始游戏')))),
       ) :
       h('button', {

@@ -4,18 +4,17 @@
  * 职责：纯 UI 层——除 Game 外的所有 React 组件 + 音频/主题等界面基础设施
  * （用户账户服务已迁至 10-utils.js；calcQuitPenalty 已迁至 20-engine.js）
  * 依赖：00-constants.js, 10-utils.js, 20-engine.js, 30-ai.js
- * 对外暴露：ToastBox, Card, DealingAnimation, TavernAudio, useTavernAmbience,
+ * 对外暴露：ToastBox, Card, DealingAnimation, TavernAudio, useTavernAmbience
  * AuthModal, MainMenu, Lobby, PlayerHand, ErrorBoundary, RussianRoulette
- * 注：Game 组件已拆出至 50-game.js（~1100 行，依赖本文件上述全部声明，
- * 必须在本文件之后加载）
- */
+ * 注：Game 组件已拆出至 50-game.js~1100 行，依赖本文件上述全部声明
+  */
 
-// ── React 解构 ──────────────────────────────────────────────────────
+// ── React 解构 ──
 const { useState, useEffect, useRef, useCallback, useMemo, useReducer, memo,
         createElement: h, Fragment } = React;
 const { createRoot } = ReactDOM;
 
-// ── Toast 组件（覆盖 10-utils.js 中的同名定义） ──────────────────
+// ── Toast 组件（覆盖 10-utils.js 中的同名定义） ──
 function ToastBox() {
   const [list, set] = useState([]);
   useEffect(() => {
@@ -32,7 +31,7 @@ function ToastBox() {
   );
 }
 
-// ── 定时器 Hook ─────────────────────────────────────────────────────
+// ── 定时器 Hook ──
 function useTimer({ active, paused, isHuman, duration, onTimeout }) {
   const [left, setLeft] = useState(0);
   const ivRef = useRef(null), cntRef = useRef(0), cbRef = useRef(onTimeout);
@@ -54,7 +53,7 @@ function useTimer({ active, paused, isHuman, duration, onTimeout }) {
   return left;
 }
 
-// ── 牌面组件 ────────────────────────────────────────────────────────
+// ── 牌面组件 ──
 const PAPER_NOISE =
   `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E")`;
 
@@ -66,7 +65,7 @@ const Card = memo(function ({ card, selected, disabled, onClick, faceDown, small
   const borderColor = frozen ? 'hsl(200 85% 70%)' : (card ? (SUIT_BORDER[card.suit] || '#888') : '#888');
   const modInfo = card ? (MOD_GLOW[card.mod] || MOD_GLOW.normal) : MOD_GLOW.normal;
   if (faceDown || !card) {
-    // 修复：长夜中自己的手牌也是卡背（faceDown），卡背必须可选可点——补 onClick + 选中高亮（原卡背纯装饰无交互，导致长夜无法选牌）
+    // 补 onClick + 选中高亮
     return h('div', {
       className: 'card-back' + (selected ? ' selected' : ''), // 主题专属卡背（背景/边框走 CSS 类，随主题切换）
       style: Object.assign({
@@ -131,7 +130,7 @@ const Card = memo(function ({ card, selected, disabled, onClick, faceDown, small
   );
 });
 
-// ── 发牌动画 ────────────────────────────────────────────────────────
+// ── 发牌动画 ──
 function DealingAnimation({ players, onComplete }) {
   const CARDS_EACH = 16;
   const NP = players.length;
@@ -254,7 +253,7 @@ function DealingAnimation({ players, onComplete }) {
         }
       },
         h('div', { style: { color: 'var(--c-accent)' } },
-          aiCrest(p, 20) || h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, // 修复：发牌动画头像随所选 AI 纹章变化（原硬编码通用小人）
+          aiCrest(p, 20) || h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' },
             h('path', { d: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2' }),
             h('circle', { cx: 12, cy: 7, r: 4 }),
           )
@@ -264,7 +263,7 @@ function DealingAnimation({ players, onComplete }) {
     );
   };
 
-  // P3-7：点击任意处跳过发牌动画（done 防重入；动画组件随 onComplete 卸载）
+  // 7：点击任意处跳过发牌动画（done 防重入；动画组件随 onComplete 卸载）
   const skipDealing = () => {
     if (done.current) return;
     done.current = true;
@@ -393,8 +392,8 @@ function DealingAnimation({ players, onComplete }) {
         zIndex: 36,
       }
     }, '发牌中...'),
-    // P3-7：跳过提示（点击任意处即可）
-    deckN > 0 && h('div', { // v136：挪底部中央——原 right:20/bottom:18 与表情快捷钮（right:16/bottom:16）重叠
+    // 7：跳过提示（点击任意处即可）
+    deckN > 0 && h('div', { // 挪底部中央——原 right:20/bottom:18 与表情快捷钮（right:16/bottom:16）重叠
       style: {
         position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: 18,
         padding: '8px 16px', borderRadius: 8,
@@ -406,21 +405,21 @@ function DealingAnimation({ players, onComplete }) {
   );
 }
 
-// ── 玩家手牌组件 ────────────────────────────────────────────────────
+// ── 玩家手牌组件 ──
 function PlayerHand({ hand, targetSuit, onPlay, disabled, autoSort, libraryCount, frenzy = false, frozenIds, blackout = false, maxPlay = 5 }) {
   const frozen = frozenIds || new Set();
   const [sel, setSel] = useState(new Set());
   const sorted = useMemo(() => {
     if (!autoSort || blackout) return hand; // 长夜中不排序——顺序也是信息
     return [...hand].sort((a, b) => {
-      const am = ((targetSuit || 'A').includes(a.suit) || a.suit === 'J') ? 0 : 1; // A3 双色目标排序
+      const am = ((targetSuit || 'A').includes(a.suit) || a.suit === 'J') ? 0 : 1; // 双色目标排序
       const bm = ((targetSuit || 'A').includes(b.suit) || b.suit === 'J') ? 0 : 1;
       return am - bm;
     });
   }, [hand, targetSuit, autoSort, blackout]);
   useEffect(() => setSel(new Set()), [hand]);
-  const limit = Math.max(1, Math.min(5, maxPlay || 5)); // F3：出牌张数上限
-  // P3-10：超限边界反馈（计数器抖动高亮 + 被拒卡片抖动）
+  const limit = Math.max(1, Math.min(5, maxPlay || 5)); // 出牌张数上限
+  // 10：超限边界反馈（计数器抖动高亮 + 被拒卡片抖动）
   const [limitFlash, setLimitFlash] = useState(0);
   const [limitHot, setLimitHot] = useState(false);
   const [shakeId, setShakeId] = useState(null);
@@ -430,7 +429,7 @@ function PlayerHand({ hand, targetSuit, onPlay, disabled, autoSort, libraryCount
     setSel(prev => {
       if (prev.has(id)) { const n = new Set(prev); n.delete(id); return n; }
       if (prev.size >= limit) {
-        toast.warning('已达本局出牌上限 ' + limit + ' 张，先取消一张'); // F3：超出上限禁选
+        toast.warning('已达本局出牌上限 ' + limit + ' 张，先取消一张'); // 超出上限禁选
         setLimitFlash(k => k + 1); setLimitHot(true);
         clearTimeout(hotTimer.current); hotTimer.current = setTimeout(() => setLimitHot(false), 900);
         setShakeId(id); setTimeout(() => setShakeId(cur => (cur === id ? null : cur)), 500);
@@ -440,7 +439,7 @@ function PlayerHand({ hand, targetSuit, onPlay, disabled, autoSort, libraryCount
     });
   };
   const play = () => { if (!sel.size) { toast.warning('请至少选一张牌'); return; } onPlay([...sel]); setSel(new Set()); };
-  // D4 快捷键：接收 Game 层派发的 ld-hk 自定义事件（1~9 选牌 / Space 出牌 / Z 清选）
+  // 快捷键：接收 Game 层派发的 ld-hk 自定义事件（1~9 选牌 / Space 出牌 / Z 清选）
   useEffect(() => {
     const onHK = e => {
       const d = e.detail || {};
@@ -465,14 +464,14 @@ function PlayerHand({ hand, targetSuit, onPlay, disabled, autoSort, libraryCount
       blackout
         ? h('span', { style: { color: 'hsl(250 60% 70%)' } }, '长夜中——你看不到自己的手牌，凭感觉出牌')
         : h('span', { style: { color: 'var(--c-text-faint)' } }, '选择手牌后点击出牌 · ',
-          // P3-10：超限时上限计数器抖动+红色高亮 0.9s（key 重挂载重播动画）
+          // 10：超限时上限计数器抖动+红色高亮 0.9s（key 重挂载重播动画）
           h('span', { key: 'lim' + limitFlash, className: limitFlash > 0 ? 'animate-shake' : '', style: { color: limitHot ? 'var(--c-danger-bright)' : 'var(--c-text-faint)', fontWeight: limitHot ? 700 : 400 } }, `本局最多 ${limit} 张`),
           ' · F跟牌 D质疑'),
     ),
   );
 }
 
-// ── 错误边界 ────────────────────────────────────────────────────────
+// ── 错误边界 ──
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { error: null }; }
   static getDerivedStateFromError(error) { return { error }; }
@@ -494,11 +493,10 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-// ── 俄罗斯轮盘动画 ──────────────────────────────────────────────────
+// ── 俄罗斯轮盘动画 ──
 function RussianRoulette({ playerName, isHit, shotNumber, difficulty, shift = 0, onComplete, skipPenalty = false }) {
-  // v130 A 案「弹巢直示」：取消转动动画（转动暗示恒定概率，与逐次递增规则矛盾）。
-  // 弹巢正对玩家：已安全格盖击发痕，剩余格里实弹数=概率×6（hard 双发），位置不揭示——
-  // 规则与视觉同构：挨的枪越多，可见的空格越少，危险不言自明。
+  // 弹巢正对玩家：已安全格盖击发痕，剩余格里实弹数=概率×6（hard 双发），位置不揭示—
+  // 规则与视觉同构：挨的枪越多，可见的空格越少，危险不言自明
   const [phase, setPhase] = useState('intro');
   const mountedRef = useRef(true);
   const timersRef = useRef([]);
@@ -508,7 +506,7 @@ function RussianRoulette({ playerName, isHit, shotNumber, difficulty, shift = 0,
     mountedRef.current = true;
     const t = (fn, ms) => { const id = setTimeout(fn, ms); timersRef.current.push(id); return id; };
 
-    // v100：跳过惩罚动画——跳过亮相/击发演出，直接显示结果 0.8s
+    // 跳过惩罚动画——跳过亮相/击发演出，直接显示结果 0.8s
     // 结果音效（shot/safe）由对局层在 rouletteResult 变化时播放，不受此开关影响
     if (skipPenalty) {
       setPhase('result');
@@ -519,8 +517,8 @@ function RussianRoulette({ playerName, isHit, shotNumber, difficulty, shift = 0,
       };
     }
 
-    // 三拍时序：intro 亮弹巢(0.9s) → hammer 击锤后拉(0.55s) → firing 扣扳机 → result
-    t(() => { if (mountedRef.current) { setPhase('hammer'); try { Sfx.play('hammer'); } catch (e) {} } }, 900); // v169：击锤后拉音
+    // 三拍时序：intro 亮弹巢 → hammer 击锤后拉 → firing 扣扳机 → result
+    t(() => { if (mountedRef.current) { setPhase('hammer'); try { Sfx.play('hammer'); } catch (e) {} } }, 900); // 击锤后拉音
     t(() => {
       if (!mountedRef.current) return;
       setPhase('firing');
@@ -745,13 +743,13 @@ function RussianRoulette({ playerName, isHit, shotNumber, difficulty, shift = 0,
   );
 }
 
-// ── 主游戏组件 ──────────────────────────────────────────────────────
+// ── 主游戏组件 ──
 
-// ── Game 组件已拆出至 50-game.js（~1100 行，依赖本文件上述所有声明） ────
+// ── Game 组件已拆出至 50-game.js（~1100 行，依赖本文件上述所有声明） ──
 
-// ── v109：无障碍基建（竞品 a11y 三件套移植）─────────────────────────
-// 1) overlay 焦点循环：模态打开时 Tab/Shift+Tab 圈定在浮层内，防焦点跑进被遮的牌局。
-//    移植竞品 game.js 1406-1424 逻辑——查询 .overlay 浮层内可聚焦元素，到边界绕回。
+// ── 无障碍基建（竞品 a11y 三件套移植） ──
+// 1 overlay 焦点循环：模态打开时 Tab/Shift+Tab 圈定在浮层内，防焦点跑进被遮的牌局
+//    移植竞品 game.js 1406-1424 逻辑——查询 .overlay 浮层内可聚焦元素，到边界绕回
 (() => {
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Tab') return;

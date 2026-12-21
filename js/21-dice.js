@@ -1,17 +1,16 @@
 /**
  * 21-dice.js
- * 职责：大话骰（骰子模式）独立规则与状态机（v111）
- *   规则：每人 5 骰偷看；轮番叫「N 个 X」；下家须加码（数量+ 或 同量点数+）或叫开；
- *         开盅全场验点——达成则叫开者输，未达成则叫点者输；输者上命运转盘，死则出局。
- *   范围：单机+联机（v131：dice_action/dice_state_sync 协议，host 权威，toDicePublicState 剥离）；1 点不设万能（标准 Liar's Dice）。
+ * 职责：大话骰（骰子模式）独立规则与状态机
+ * 规则：每人 5 骰偷看；轮番叫「N 个 X」；下家须加码（数量+ 或 同量点数+）或叫开
+ * 开盅全场验点——达成则叫开者输，未达成则叫点者输；输者上命运转盘，死则出局
+ * 范围：单机+联机；1 点不设万能（标准 Liar's Dice）
  * 依赖：无前置（rouletteHit 由 20-engine.js 全局提供，UI 层调用）
  * 对外暴露：newDiceState, diceReducer, diceLegalBid, diceCanCall, diceCountFace, DICE_FACES
- */
+  */
 
-// ── 常量 ─────────────────────────────────────────────────────────────
+// ── 常量 ──
 const DICE_PER_HAND = 5;   // 每人骰数
 const DICE_FACES = [1, 2, 3, 4, 5, 6];
-const DICE_MAX_PLAYERS = 4;
 
 /** 摇一把骰（返回 1~6 数组） */
 function rollDice(n) {
@@ -39,7 +38,7 @@ function newDiceState({ difficulty, players, shots = 0, round = 1 }) {
     phase: 'bid',            // bid(叫点) | reveal(开盅演出) | roulette(惩罚) | won | lost
     curPlayer: 0,
     lastBid: null,           // { count, face, pid }
-    bidLog: [],              // v134：叫点历史 [{pid,count,face}]（开盅后保留展示，新一轮重开清空）
+    bidLog: [],              // 叫点历史 [{pid,count,face}]（开盅后保留展示，新一轮重开清空）
     callResult: null,        // { callerPid, openPid, loserPid, total, needed, win } 开盅结果
     shots,                   // 转盘累计弹数（存活递增，死亡清零，cards 同构）
     round,
@@ -49,10 +48,9 @@ function newDiceState({ difficulty, players, shots = 0, round = 1 }) {
 }
 
 /**
- * 联机公开态剥离（v131）：只有 viewer 自己能看到自己的骰。
- * 规则物理同构：bid 阶段骰盅盖着（别人 dice 置空）；reveal/won 全场开盅（dice 公开）——
- * 与"开盅验点=全场验点"的规则一致，host 不做额外保密。
- */
+ * 规则物理同构：bid 阶段骰盅盖着（别人 dice 置空）；reveal/won 全场开盅（dice 公开）—
+ * 与"开盅验点=全场验点"的规则一致，host 不做额外保密
+  */
 function toDicePublicState(dst, viewerPid) {
   const open = dst.phase === 'reveal' || dst.phase === 'won';
   return {
@@ -64,9 +62,9 @@ function toDicePublicState(dst, viewerPid) {
   };
 }
 
-// ── 规则纯函数 ───────────────────────────────────────────────────────
+// ── 规则纯函数 ──
 
-/** 叫点合法性：首个叫点任意（1≤count≤全场骰总数）；后续必须加码（count+ 任意点 或 同 count 点数+） */
+/** 叫点合法性：首个叫点任意（1≤count≤全场骰总数） */
 function diceLegalBid(st, count, face) {
   const total = st.players.filter(p => p.alive).length * DICE_PER_HAND;
   if (!DICE_FACES.includes(face)) return false;
@@ -99,15 +97,14 @@ function diceNextAlive(st, from) {
   return from;
 }
 
-// ── Reducer ──────────────────────────────────────────────────────────
+// ── Reducer ──
 
 /**
  * 大话骰状态机（单机；React dispatch 调用）
  * 动作：DICE_BID{pid,count,face} | DICE_CALL{pid} | DICE_REVEAL_DONE |
- *       DICE_ROULETTE_DONE | DICE_RESTART
- */
+ * DICE_ROULETTE_DONE | DICE_RESTART
+  */
 function diceReducer(st, act) {
-  // v111 修复：null 起始态只接受 DICE_START（原 `if (!st) return st` 把开局动作挡死，dst 永远 null）
   if (!st) {
     if (act && act.type === 'DICE_START') {
       return newDiceState({ difficulty: act.difficulty, players: act.players || [], shots: act.shots || 0, round: 1 });
@@ -124,7 +121,7 @@ function diceReducer(st, act) {
       return {
         ...st,
         lastBid: { count: act.count, face: act.face, pid: act.pid },
-        bidLog: [...(st.bidLog || []), { pid: act.pid, count: act.count, face: act.face }], // v134
+        bidLog: [...(st.bidLog || []), { pid: act.pid, count: act.count, face: act.face }],
         curPlayer: diceNextAlive(st, act.pid),
       };
     }
@@ -157,7 +154,7 @@ function diceReducer(st, act) {
       if (!cr) return st;
       const loser = st.players[cr.loserPid];
       const aliveCount = st.players.filter(p => p.alive).length;
-      // 唯一幸存者兜底（理论不可达：输者必存在）
+      // 唯一幸存者兜底
       if (aliveCount <= 1) {
         const w = st.players.find(p => p.alive);
         return { ...st, phase: 'won', winner: w || null };
@@ -195,7 +192,7 @@ function diceReducer(st, act) {
         players: reshuffled,
         curPlayer: cur,
         lastBid: null,
-        bidLog: [], // v134
+        bidLog: [],
         callResult: null,
         shots: nextShots,
         roulettePending: null,
@@ -203,10 +200,10 @@ function diceReducer(st, act) {
       };
     }
     case 'DICE_RESET':
-      return null; // v111：退出骰子局清空平行状态
-    case 'SYNC_DICE': // v131：联机客户端整体接管（host 广播的公开态）
+      return null; // 退出骰子局清空平行状态
+    case 'SYNC_DICE': // 联机客户端整体接管（host 广播的公开态）
       return act.state || st;
-    case 'DICE_PLAYER_LEFT': { // v131：联机玩家断线离席——出局；若正轮到他则跳至下家
+    case 'DICE_PLAYER_LEFT': { // 联机玩家断线离席——出局；若正轮到他则跳至下家
       const ps = st.players.map(p => p.id === act.pid ? { ...p, alive: false } : p);
       const alive = ps.filter(p => p.alive);
       if (alive.length <= 1) return { ...st, phase: 'won', winner: alive[0] || null, players: ps };

@@ -4,14 +4,13 @@
  * 职责：成就定义 + localStorage 存档 + 终局判定
  * 依赖：无（纯函数 + localStorage）；被 40-components（菜单展示）、50-game（解锁判定）引用
  * 对外暴露：ACH_KEY, ACHIEVEMENTS, loadAch, saveAch, unlockAchievements
- *
- * 判定数据源（全部来自终局状态 st，引擎不感知成就系统）：
- *  - st.stats：累计战绩（endGame 已更新）
- *  - st.playerStats[pid]：单局计数（playCount/challengeCount/shotCount/revived）
- *  - st.eventTally：单局事件触发计数（含连锁子事件）
- *  - st.floodLoss：洪水冲走的每玩家手牌数
- *  - st.frozenAdds / st.difficulty / st.winReason / 玩家字段
- */
+ * 判定数据源（全部来自终局状态 st，引擎不感知成就系统）
+ * - st.stats：累计战绩（endGame 已更新）
+ * - st.playerStats[pid]：单局计数（playCount/challengeCount/shotCount/revived）
+ * - st.eventTally：单局事件触发计数（含连锁子事件）
+ * - st.floodLoss：洪水冲走的每玩家手牌数
+ * - st.frozenAdds / st.difficulty / st.winReason / 玩家字段
+  */
 
 const ACH_KEY = 'ld_ach_v1';
 
@@ -26,8 +25,7 @@ const ACHIEVEMENTS = [
   { id: 'streak_5', icon: 'Gem', name: '酒馆传说', desc: '连胜 5 场', check: g => (g.stats.maxWinStreak || 0) >= 5 },
   { id: 'hard_win', icon: 'Demon', name: '深渊行者', desc: '在困难模式下获胜', check: g => g.st.difficulty === 'hard' && g.won },
   { id: 'easy_win', icon: 'Clover', name: '新手的运气', desc: '在新手模式下获胜', check: g => g.st.difficulty === 'easy' && g.won },
-  // 吹牌成就阈值 = max(2, 存活数) 且达标即终局：单局吹牌上限即阈值本身，≥6 恒不可达故无 bluff_6；
-  // bluff_4 仅 4 人局可达（3 人局阈值 3、2 人局阈值 2），描述如实注明。
+  // bluff_4 仅 4 人局可达（3 人局阈值 3、2 人局阈值 2），描述如实注明
   { id: 'bluff_4', icon: 'Masks', name: '撒谎大师', desc: '单局累计撒谎成功 4 次（4 人局可达）', check: g => (g.me.bluffSuccessCount || 0) >= 4 },
   { id: 'shots_3', icon: 'Skull', name: '死里逃生', desc: '单局中弹 3 次仍获胜', check: g => (g.ps.shotCount || 0) >= 3 && g.won },
   { id: 'shots_0', icon: 'Shield', name: '完美轮盘', desc: '第 3 轮后获胜且全程未中弹', check: g => !(g.ps.shotCount || 0) && g.won && g.st.round >= 3 },
@@ -59,10 +57,10 @@ function saveAch(a) {
 }
 
 /**
- * 终局判定：解锁新成就并持久化。
+ * 终局判定：解锁新成就并持久化
  * @param {object} st 终局状态（phase ∈ won/lost/draw，stats 已由 endGame 更新）
  * @returns {Array} 本局新解锁的成就对象列表（供 toast）
- */
+  */
 function unlockAchievements(st) {
   const me = (st.players || []).find(p => p.isLocal);
   if (!me) return [];

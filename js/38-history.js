@@ -1,7 +1,7 @@
 // @ts-nocheck
-// ═══ 版本编年史（v106 新增）：重大改动内置对照 ═════════════════════════
-// 数据提炼自《改动史 v14→v100》报告 + v101~v106 发版记录；玩家向措辞。
-// 组件 VersionHistoryPanel 在 40-menu.js（依赖 h/useState 等运行时全局，此处仅数据）。
+// ── 版本编年史（v106 新增）：重大改动内置对照 ──
+// 玩家向措辞
+// 组件 VersionHistoryPanel 在 40-menu.js（依赖 h/useState 等运行时全局，此处仅数据）
 
 const VERSION_HISTORY_PHASES = [
   {
