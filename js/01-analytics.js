@@ -2,26 +2,22 @@
 /**
  * 01-analytics.js
  * 职责：访问统计 + 行为埋点（多 provider 适配；默认零配置 = 一个请求都不发）
- * 对外暴露：LDAnalytics.track(event, props) / LDAnalytics.pageview() / LDAnalytics.optOut(bool)
- *
+ * 对外暴露：LDAnalytics.track(event, props) / LDAnalytics.pageview / LDAnalytics.optOut(bool)
  * ── 配置（唯一需要改的地方）────────────────────────────────────────
- *   baidu      百度统计 hm.baidu.com     → siteId
- *   ga4        Google Analytics 4        → id（G-XXXXXXXXXX）
- *   umami      Umami 云端 / 自建          → websiteId + scriptUrl
- *   plausible  Plausible                 → domain + scriptUrl
- *   beacon     Cloudflare Web Analytics  → token
- *   custom     自建端点                  → endpoint（POST JSON，navigator.sendBeacon）
- *   留空 = 该 provider 不启用；多个可同时启用，互不影响。
- *
+ * baidu      百度统计 hm.baidu.com     → siteId
+ * ga4        Google Analytics 4        → id（G-XXXXXXXXXX）
+ * umami      Umami 云端 / 自建          → websiteId + scriptUrl
+ * plausible  Plausible                 → domain + scriptUrl
+ * beacon     Cloudflare Web Analytics  → token
+ * custom     自建端点                  → endpoint（POST JSON，navigator.sendBeacon）
+ * 留空 = 该 provider 不启用；多个可同时启用，互不影响
  * ── 隐私 ─────────────────────────────────────────────────────────
- *   · 遵守 navigator.doNotTrack == '1'（浏览器开了 DNT 就不上报）
- *   · LDAnalytics.optOut(true) 落 localStorage，之后全站不再上报
- *   · 只上报页面路径与游戏行为，不含任何身份信息
- *
+ * · 遵守 navigator.doNotTrack == '1'（浏览器开了 DNT 就不上报）
+ * · 只上报页面路径与游戏行为，不含任何身份信息
  * ── 说明 ─────────────────────────────────────────────────────────
- *   本模块不依赖 DOM 一定存在（Node 沙盒里跑白盒测试时也安全），
- *   所有 DOM/网络访问都包在 try-catch 里，统计失败绝不影响游戏。
- */
+ * 本模块不依赖 DOM 一定存在
+ * 所有 DOM/网络访问都包在 try-catch 里，统计失败绝不影响游戏
+   */
 
 const ANALYTICS_CONFIG = {
   baidu: { siteId: '' },
@@ -95,7 +91,7 @@ const LDAnalytics = (function () {
     try { return typeof v === 'string' ? v : JSON.stringify(v); } catch (e) { return String(v); }
   }
 
-  /** 动态插入第三方脚本（不用 innerHTML，避免 script 标签截断与 XSS） */
+  /** 动态插入第三方脚本 */
   function addScript(src, attrs) {
     if (!hasDom()) return null;
     try {
@@ -112,7 +108,7 @@ const LDAnalytics = (function () {
     } catch (e) { return null; }
   }
 
-  // ── provider 适配器 ───────────────────────────────────────────────
+  // ── provider 适配器 ──
 
   function initBaidu(siteId) {
     if (!hasDom()) return null;
@@ -183,9 +179,9 @@ const LDAnalytics = (function () {
 
   function initCustom(endpoint) {
     if (!endpoint) return null;
-    // 用 text/plain 而不是 application/json：后者会触发 CORS 预检（OPTIONS），
-    // 自建端点多半没实现预检 → 埋点直接发不出去。text/plain 属于 CORS 安全类型，
-    // 无预检直发，服务端按 JSON 解析 body 即可。
+    // 用 text/plain 而不是 application/json：后者会触发 CORS 预检（OPTIONS）
+    // 自建端点多半没实现预检 → 埋点直接发不出去。text/plain 属于 CORS 安全类型
+    // 无预检直发，服务端按 JSON 解析 body 即可
     const post = (payload) => {
       try {
         const body = JSON.stringify(payload);
@@ -211,7 +207,7 @@ const LDAnalytics = (function () {
     };
   }
 
-  // ── 初始化 ────────────────────────────────────────────────────────
+  // ── 初始化 ──
 
   function init() {
     if (inited) return;
@@ -229,11 +225,9 @@ const LDAnalytics = (function () {
     if (p.domain && p.scriptUrl) { const v = initPlausible(p.domain, p.scriptUrl); if (v) providers.push(v); }
     if (c.token) { const v = initBeacon(c.token); if (v) providers.push(v); }
     if (x.endpoint) { const v = initCustom(x.endpoint); if (v) providers.push(v); }
-    // 注意：init 只负责「装载 provider」，不负责上报 PV——
-    // PV 由 pageview() 统一触发，避免 init 内发一次、调用方再发一次造成重复计数。
   }
 
-  // ── 对外 API ──────────────────────────────────────────────────────
+  // ── 对外 API ──
 
   return {
     /** 上报一个自定义事件（如 game_start / game_end） */
@@ -247,7 +241,7 @@ const LDAnalytics = (function () {
         for (const pv of providers) {
           try { pv.track(event, p); } catch (e) { /* 单个 provider 失败不影响其他 */ }
         }
-      } catch (e) { /* 统计永远不能影响游戏 */ }
+      } catch (e) {   }
     },
 
     /** 手动上报一次 PV（多数 provider 已自动上报，仅 SPA 切页需要） */
@@ -261,7 +255,7 @@ const LDAnalytics = (function () {
       } catch (e) { /* 忽略 */ }
     },
 
-    /** 开关：true = 全站不再上报（落 localStorage）；返回当前状态 */
+    /** 返回当前状态 */
     optOut(value) {
       if (value === undefined) return readOptOut();
       writeOptOut(!!value);
