@@ -64,6 +64,8 @@ PY
 fi
 
 echo '── 提交整站产物 → gh-pages'
+# 还原资产会删掉工作区里的 base64 分片；带着这个未提交状态切分支会被拒绝，先把分片从仓库恢复
+git checkout -- web/.assets 2> /dev/null || true
 git fetch origin gh-pages
 git checkout gh-pages 2> /dev/null || git checkout -b gh-pages origin/gh-pages
 cp -r dist-pages/. .
