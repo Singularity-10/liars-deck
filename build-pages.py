@@ -38,6 +38,9 @@ landing = (root / 'web' / 'index.html').read_text(encoding='utf-8')
 # 仓库里落地页在 web/ 下，模块在上一层的 js/；部署到站点根后变成同层 js/
 landing, n = re.subn(r'src="\.\./js/01-analytics\.js"', 'src="./js/01-analytics.js"', landing)
 assert n == 1, f'落地页统计模块引用改写异常: {n}'
+# 问卷复制文本带版本号：{version} → 源码里的 GAME_VERSION（与单文件版同源）
+_mv = re.search(r"const GAME_VERSION\s*=\s*'([^']+)'", (root / 'js' / '00-constants.js').read_text(encoding='utf-8'))
+landing = landing.replace('{version}', _mv.group(1) if _mv else 'dev')
 (out_dir / 'index.html').write_text(landing, encoding='utf-8')
 
 # ── 3. 统计模块 ──────────────────────────────────────────────────────
