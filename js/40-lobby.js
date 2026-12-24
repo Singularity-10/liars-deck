@@ -22,6 +22,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
   const [roomVis, setRoomVis] = useState('private');
   const [rooms, setRooms] = useState(null); // null=探测中
   const [browsing, setBrowsing] = useState(false);
+  const [mpTurnLimit, setMpTurnLimit] = useState(DEFAULT_TURN_LIMIT); // 行动时限（建房时选，随开局下发）
   const mpDifficultyRef = useRef('normal');
   useEffect(() => { mpDifficultyRef.current = mpDifficulty; }, [mpDifficulty]);
   const roomIdRef = useRef('');
@@ -314,7 +315,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
               isLocal: p.id === myId
             }));
             try { localStorage.setItem('ld_last_room', roomId); } catch (e) {} // 记住房号供下次预填
-            onMultiStart(roomId, gamePlayers, false, mpRef.current, mpDifficulty, data.playMode || 'cards'); // 玩法随开局下发
+            onMultiStart(roomId, gamePlayers, false, mpRef.current, mpDifficulty, data.playMode || 'cards', TURN_LIMIT_OPTIONS.includes(data.turnLimit) ? data.turnLimit : DEFAULT_TURN_LIMIT); // 玩法与时限随开局下发
           }
         });
         conn.on('error', (e) => {
@@ -719,6 +720,19 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
             }, '大话骰'),
           ),
         ),
+        // 行动时限（host 权威，随开局下发；0 = 不限时）
+        h('div', { style: { marginTop: 10 } },
+          h('p', { style: { fontSize: 12, color: 'var(--c-text-dim)', marginBottom: 6, textAlign: 'left' } }, '行动时限：'),
+          h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } },
+            TURN_LIMIT_OPTIONS.map(sec => h('button', {
+              key: sec,
+              className: 'btn btn-sm ' + (mpTurnLimit === sec ? 'btn-primary' : 'btn-outline'),
+              style: { flex: '1 1 auto', minWidth: 56, padding: '4px 8px' },
+              'aria-pressed': mpTurnLimit === sec,
+              onClick: () => setMpTurnLimit(sec),
+            }, sec ? sec + ' 秒' : '不限')),
+          ),
+        ),
         h('button', {
           className: 'btn btn-primary btn-lg',
           // 牌局固定 4 人；骰局 2~4 人
@@ -728,11 +742,11 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
             if (players.some(p => (p.reputation ?? 100) < 30)) { toast.error('有玩家信誉分低于30，无法开始'); return; }
             if (mpRef.current?.conns) {
               mpRef.current.conns.forEach(c => {
-                try { if (c.open) c.send({ type: 'game_start', players: players, playMode: mpPlayMode }); } catch (e) {}
+                try { if (c.open) c.send({ type: 'game_start', players: players, playMode: mpPlayMode, turnLimit: mpTurnLimit }); } catch (e) {}
               });
             }
             try { localStorage.setItem('ld_last_room', roomId); } catch (e) {} // 记住房号供下次预填
-            onMultiStart(roomId, players, isHost, mpRef.current, mpDifficulty, mpPlayMode);
+            onMultiStart(roomId, players, isHost, mpRef.current, mpDifficulty, mpPlayMode, mpTurnLimit);
           },
           style: { width: '100%', marginTop: 8 }
         }, mpPlayMode === 'dice'

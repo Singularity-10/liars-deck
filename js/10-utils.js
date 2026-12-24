@@ -44,6 +44,24 @@ async function hashPassword(password, salt) {
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** 行动时限 → 当前阶段的本地倒计时秒数（0 = 不限时） */
+function turnSeconds(limit, phase, frenzy) {
+  if (!limit) return 0;
+  let s;
+  if (phase === 'player_turn') s = limit;
+  else if (phase === 'challenge_phase' || phase === 'peek_phase' || phase === 'reconsider_phase') s = CHALLENGE_SECONDS;
+  else return 0;
+  return frenzy ? Math.max(s - 5, 5) : s;
+}
+
+/** 房主替挂机真人代打前的等待毫秒（0 = 本阶段不代打） */
+function hostProxyMs(limit, phase) {
+  if (!limit) return 0;
+  if (phase === 'player_turn') return limit * 1000 + HOST_GRACE_MS;
+  if (phase === 'challenge_phase') return CHALLENGE_SECONDS * 1000 + 10000;
+  return 0;
+}
+
 function genSalt() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join('');
 }

@@ -228,7 +228,7 @@ function DiceFace({ v, size = 40, dim = false }) {
   );
 }
 
-function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenalty = false }) { // 联机 myPid 泛化（单机=0）
+function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenalty = false, turnLimit = DEFAULT_TURN_LIMIT }) { // 联机 myPid 泛化（单机=0）
   const [bidCount, setBidCount] = useState(1);
   const [bidFace, setBidFace] = useState(2);
   // 骰局首遇提示（一次即记，localStorage 去重）
@@ -259,6 +259,18 @@ function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenal
     try { Sfx.play('challenge'); } catch (e) {}
     dispatch({ type: 'DICE_CALL', pid: myPid });
   };
+  // 行动时限：轮到我叫点时倒计时，到点自动叫最小合法叫点（无更大叫点则叫开）；0 = 不限时
+  const diceSecs = myTurn ? turnLimit : 0;
+  const diceLeft = useTimer({
+    active: true, paused: false, isHuman: true, duration: diceSecs,
+    onTimeout: () => {
+      const mb = diceMinBid(dst);
+      if (mb) dispatch({ type: 'DICE_BID', pid: myPid, count: mb.count, face: mb.face });
+      else dispatch({ type: 'DICE_CALL', pid: myPid });
+      try { Sfx.play('diceBid'); } catch (e) {}
+      toast.info(mb ? '超时，已自动叫点' : '超时，已自动叫开');
+    },
+  });
 
   // ── 转盘演出 ──
   if (dst.phase === 'roulette' && dst.roulettePending) {
@@ -363,6 +375,12 @@ function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenal
     // 操作区 / 等待提示
     dst.phase === 'bid' && h('div', { style: { position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 40, background: 'linear-gradient(transparent, hsl(0 20% 5%) 45%)', padding: '14px 12px 16px' } },
       myTurn ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 460, margin: '0 auto' } },
+        // 行动时限倒计时（不限时不显示）
+        diceLeft > 0 ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' } },
+          h('span', { style: { fontSize: 12, color: 'var(--c-text-dim)' } }, '剩余'),
+          h('span', { role: 'timer', 'aria-label': '剩余 ' + diceLeft + ' 秒', style: { fontSize: 14, fontFamily: 'monospace', minWidth: 28, textAlign: 'center', fontWeight: diceLeft <= 5 ? 'bold' : 'normal', color: diceLeft <= 5 ? 'var(--c-danger-bright)' : 'var(--c-text)' } }, String(diceLeft)),
+          h('span', { style: { fontSize: 12, color: 'var(--c-text-dim)' } }, '秒'),
+        ) : null,
         // 点数选择行
         h('div', { style: { display: 'flex', gap: 6, justifyContent: 'center' } },
           DICE_FACES.map(f => h('button', {
@@ -394,6 +412,8 @@ function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenal
 function Game() {
   const [st, rawDispatch] = useReducer(wrappedReducer, INIT);
   // 大话骰（骰子模式）平行状态机——单机限定，联机协议扩展留 backlog
+  const [turnLimit, setTurnLimit] = useState(DEFAULT_TURN_LIMIT); // 行动时限秒数（0=不限），联机随开局下发
+  const turnLimitRef = useRef(DEFAULT_TURN_LIMIT); turnLimitRef.current = turnLimit;
   const [gameKind, setGameKind] = useState('cards'); // 'cards' | 'dice'
   const gameKindRef = useRef('cards'); gameKindRef.current = gameKind; // conn handler 读最新玩法
   const [dst, diceDispatch] = useReducer(diceReducer, null);
@@ -514,8 +534,7 @@ function Game() {
   const reconActor = st.phase === 'reconsider_phase' ? st.players.find(p => p.id === st.challengerId) : null;
   const isPeekHuman = peekActor?.isHuman && peekActor?.isLocal;
   const isReconHuman = reconActor?.isHuman && reconActor?.isLocal;
-  const baseDur = st.phase === 'player_turn' ? 30 : (st.phase === 'challenge_phase' ? 15 : (st.phase === 'peek_phase' ? 15 : (st.phase === 'reconsider_phase' ? 15 : 0)));
-  const dur = st.frenzy ? Math.max(baseDur - 5, 5) : baseDur;
+  const dur = turnSeconds(mode === 'multiplayer' ? turnLimit : DEFAULT_TURN_LIMIT, st.phase, st.frenzy);
     // 技能播报（lastSkill 变化去重）+ 读心者偷看横幅（4 秒自隐）
   const lastSkillKeyRef = React.useRef('');
   const skillFxKeyRef = React.useRef(0);
@@ -656,8 +675,9 @@ function Game() {
     startMusic();
   }, [startMusic]);
 
-  const startMulti = useCallback((rid, pls, host, mp, difficulty = 'normal', playMode = 'cards') => {
+  const startMulti = useCallback((rid, pls, host, mp, difficulty = 'normal', playMode = 'cards', turnLimit = DEFAULT_TURN_LIMIT) => {
     mpRef.current = mp;
+    setTurnLimit(turnLimit);
     // 信令层自动重连：WebSocket 意外断开时 PeerJS 默认不恢复，这里主动 reconnect
     if (mp && mp.peer && !mp._sigBound) {
       mp._sigBound = true;
@@ -1230,9 +1250,11 @@ function Game() {
     if (!st || !st.players) return undefined;
     const turnP = st.players[st.curPlayer];
     if (!turnP || !turnP.isHuman || !turnP.alive) return undefined;
+    // 不限时（档位为 0）不代打：先判等待时间再挂计时器
+    if (!hostProxyMs(turnLimit, st.phase)) return undefined;
     let ms = 0, act = null;
     if (st.phase === 'player_turn') {
-      ms = (st.frenzy ? 25 : 45) * 1000;
+      ms = hostProxyMs(turnLimit, 'player_turn');
       act = () => {
         const s = stRef.current;
         if (!s || s.phase !== 'player_turn' || s.curPlayer !== st.curPlayer) return;
@@ -1242,8 +1264,8 @@ function Game() {
           toast.warning((s.players[s.curPlayer].name || '玩家') + ' 超时，已自动出牌');
         }
       };
-    } else if (st.phase === 'challenge_phase') {
-      ms = (st.frenzy ? 15 : 25) * 1000;
+    }    else if (st.phase === 'challenge_phase') {
+      ms = hostProxyMs(turnLimit, 'challenge_phase');
       act = () => {
         const s = stRef.current;
         if (!s || s.phase !== 'challenge_phase' || s.curPlayer !== st.curPlayer) return;
@@ -1774,6 +1796,25 @@ function Game() {
     return () => clearTimeout(t);
   }, [gameKind, dst, paused]);
 
+  // 骰局真人回合超时托管（联机 host 侧）：到点代叫最小合法叫点，无更大叫点则叫开；不限时不托管
+  useEffect(() => {
+    if (gameKind !== 'dice' || mode !== 'multiplayer' || !isHost || paused || !dst) return undefined;
+    if (dst.phase !== 'bid') return undefined;
+    const p = dst.players[dst.curPlayer];
+    if (!p || !p.isHuman || !p.alive) return undefined;
+    const ms = hostProxyMs(turnLimit, 'player_turn');
+    if (!ms) return undefined;
+    const t = setTimeout(() => {
+      const s = dstRef.current;
+      if (!s || s.phase !== 'bid' || s.curPlayer !== dst.curPlayer) return;
+      const mb = diceMinBid(s);
+      if (mb) diceDispatch({ type: 'DICE_BID', pid: s.curPlayer, count: mb.count, face: mb.face });
+      else diceDispatch({ type: 'DICE_CALL', pid: s.curPlayer });
+      toast.warning(((s.players[s.curPlayer] || {}).name || '玩家') + ' 超时，已自动' + (mb ? '叫点' : '叫开'));
+    }, ms);
+    return () => clearTimeout(t);
+  }, [gameKind, mode, isHost, paused, dst, turnLimit]);
+
   // 骰子局轮盘演出完成后推进状态机
   const onDiceRouletteDone = useCallback(() => {
     sendDiceAction({ type: 'DICE_ROULETTE_DONE' });
@@ -1945,7 +1986,7 @@ function Game() {
     screen === 'lobby' && h(Lobby, { entryMode: mpEntryRef.current, onStart: startSingle, onMultiStart: startMulti, onBack, user: currentUser, onLogout: () => { clearSession();
         setCurrentUser(null); } }),
     // ── 骰子模式对局屏（平行状态机 dst 驱动，单机限定） ──
-    screen === 'playing' && gameKind === 'dice' && dst && h(DiceTable, { dst, dispatch: sendDiceAction, onQuit: quitGame, onRouletteDone: onDiceRouletteDone, myPid: (mode === 'multiplayer' && !isHost && localPlayerIdRef.current != null) ? localPlayerIdRef.current : 0, skipPenalty: skipPenaltyRef.current }),
+    screen === 'playing' && gameKind === 'dice' && dst && h(DiceTable, { dst, dispatch: sendDiceAction, turnLimit, onQuit: quitGame, onRouletteDone: onDiceRouletteDone, myPid: (mode === 'multiplayer' && !isHost && localPlayerIdRef.current != null) ? localPlayerIdRef.current : 0, skipPenalty: skipPenaltyRef.current }),
     screen === 'playing' && active && h('div', { key: 'screen-playing', style: { animation: 'fade-in 0.35s ease' } }, // 对局屏切入淡入（Fragment→div 包裹；纯 opacity 不影响 fixed 子元素与布局）
       mode === 'multiplayer' && roomIdRef.current && h('div', {
         title: '点击复制房号', onClick: () => { try { navigator.clipboard.writeText(roomIdRef.current); toast.info('房号已复制'); } catch (e) {} },

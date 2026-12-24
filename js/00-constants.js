@@ -8,7 +8,7 @@
    */
 
 // 游戏版本号：发版.py 自动注入（与 index.html title 同步替换；唯一事实源 = VERSION.txt）
-const GAME_VERSION = 'v178';
+const GAME_VERSION = 'v179';
 
 // ── AI 配置 ──
 // AI 元信息绑定：以 AI_META 为单一事实源——名字/人格/纹章在此一次性绑死
@@ -122,6 +122,12 @@ const MOD_STYLE = {
   angel: { bg: 'linear-gradient(135deg,#0c1a1e,#0e1e22)', border: '#22d3ee' },
   demon: { bg: 'linear-gradient(135deg,#1e0e08,#221208)', border: '#fb923c' },
 };
+
+// ── 行动时限（联机建房时房主选，全桌统一；0 = 不限时） ──
+const TURN_LIMIT_OPTIONS = [0, 30, 45, 60, 90];
+const DEFAULT_TURN_LIMIT = 30;
+const CHALLENGE_SECONDS = 15;      // 质疑/偷看/反悔阶段时限
+const HOST_GRACE_MS = 15000;       // 房主代打比玩家本地倒计时多等的时间
 
 // ── localStorage 键名 ──
 const STATS_KEY = '__ld_stats';

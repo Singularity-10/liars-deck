@@ -75,6 +75,15 @@ function diceLegalBid(st, count, face) {
   return count === lb.count && face > lb.face;
 }
 
+/** 最小合法叫点（超时托管用）：有叫点则同量加点或加一，无叫点为 1 个 2；无更大叫点时返回 null（调用方应叫开） */
+function diceMinBid(st) {
+  const lb = st.lastBid;
+  if (!lb) return { count: 1, face: 2 };
+  if (lb.face < 6) return { count: lb.count, face: lb.face + 1 };
+  const total = st.players.filter(p => p.alive).length * DICE_PER_HAND;
+  return lb.count + 1 <= total ? { count: lb.count + 1, face: 2 } : null;
+}
+
 /** 是否可叫开（场上有叫点且轮到活人） */
 function diceCanCall(st) {
   return !!st.lastBid;
