@@ -87,9 +87,14 @@ function playerLeftActions(s, pid) {
     acts.push({ type: 'PEEK_REVEAL', ids: [] });
   } else if (ph === 'reconsider_phase' && s.challengerId === pid) {
     acts.push({ type: 'RECONSIDER', decision: 'continue' });
-  } else if (ph === 'event' && s.eventChoice && s.eventChoice.chooserId === pid) {
-    const first = (s.eventChoice.choices || [])[0];
-    if (first) acts.push({ type: 'EVENT_CHOICE', choiceId: first.id });
+  } else if (ph === 'event' && ((s.eventChoice && s.eventChoice.chooserId === pid) || (!s.eventChoice && s.curPlayer === pid))) {
+    // 事件阻塞两态：抉择事件（离席者选第一项）/ 无抉择事件（派 BEGIN_DEALING 推进）；抉择者是别人时不推进
+    if (s.eventChoice && s.eventChoice.chooserId === pid) {
+      const first = (s.eventChoice.choices || [])[0];
+      if (first) acts.push({ type: 'EVENT_CHOICE', choiceId: first.id });
+    } else {
+      acts.push({ type: 'BEGIN_DEALING' });
+    }
   }
   acts.push({ type: 'PLAYER_LEFT', pid });
   return acts;
@@ -436,6 +441,13 @@ function Game() {
   const [quitConfirm, setQuitConfirm] = useState(false); // 1：退出二次确认
   const [leftAnn, setLeftAnn] = useState(null); // 断线横幅 {pid,name,deadline}（host 本地+client 经 meta 同步）
   const mpEntryRef = useRef({ playMode: 'cards', difficulty: 'normal' }); // 门户配置屏→大厅预选
+  const setupHostConnRef = useRef(null); // 房主侧单连接处理（开局/转移共用）
+  const fullSnapRef = useRef(null);      // host 完整快照（房主转移用，内测妥协：含各家手牌）
+  const takingOverRef = useRef(false);   // 接管流程防重入
+  const lastHostSeenRef = useRef(Date.now()); // 最近收到房主消息的时间（静默超时判掉线用）
+  const leftDeadlinesRef = useRef({});        // pid -> 掉线者自动离席截止时间（host 侧 tick 检查，比 setTimeout 可靠）
+  const reconnectFnRef = useRef(null);        // 最新 reconnectToHost 闭包（静默超时调用）
+  const wasHostRef = useRef(false);      // 本浏览器是否做过/正在做房主（原房主只重连不接管，防双房主）
   const [srMsg, setSrMsg] = useState(''); // 读屏播报（aria-live，视觉隐藏）
   const srPrevRef = useRef({ phase: '', rid: '' });
   const [mpPlayers, setMpPlayers] = useState([]);
@@ -675,6 +687,149 @@ function Game() {
     startMusic();
   }, [startMusic]);
 
+  // ── 房主侧单连接处理（v180：抽至组件级，开局与房主转移共用） ──
+  setupHostConnRef.current = (c) => {
+    c.on('close', () => {
+      const pid = c.playerId;
+      if (pid == null) return;
+      if (mpRef.current) mpRef.current.conns = mpRef.current.conns.filter(x => x !== c);
+      toast.info('玩家断开连接，等待重连...');
+      // 断线可视化——host 横幅 + 广播 client 同步展示（原 toast 一闪而过，旁观者不知情）
+      const offP = stRef.current && stRef.current.players && stRef.current.players[pid];
+      setLeftAnn({ pid: pid, name: (offP && offP.name) || '玩家', deadline: Date.now() + 90000 });
+      mpRef.current.conns.forEach(ec => {
+        if (ec.open) try { ec.send({ type: 'meta', subType: 'PLAYER_OFFLINE', pid: pid, name: (offP && offP.name) || '玩家', leftAt: Date.now() }); } catch (e) {}
+      });
+      // 90s 未重连 → 自动离席（先推进阻塞点再清人，动作序列见 playerLeftActions）
+      if (leftTimersRef.current[pid]) clearTimeout(leftTimersRef.current[pid]);
+      leftTimersRef.current[pid] = setTimeout(() => {
+        delete leftTimersRef.current[pid];
+        const s = stRef.current;
+        const p = s && s.players && s.players[pid];
+        if (!p || !p.alive || !p.isHuman) return; // 已重连后复活判定在此（重连会清 timer，这里是兜底）
+        playerLeftActions(s, pid).forEach(a => dispatch(a));
+        toast.info((p.name || '玩家') + ' 长时间未重连，已自动离席');
+        setLeftAnn(null); // 离席落地，撤横幅
+        if (mpRef.current && mpRef.current.conns) mpRef.current.conns.forEach(ec => {
+          if (ec.open) try { ec.send({ type: 'meta', subType: 'PLAYER_ONLINE', pid: pid }); } catch (e) {}
+        });
+      }, 90000);
+    });
+    c.on('data', data => {
+      if (data?.type === 'client_left' && gameKindRef.current === 'dice') {
+        diceDispatch({ type: 'DICE_PLAYER_LEFT', pid: c.playerId }); // 骰局断线即出局
+        return;
+      }
+      // 骰局动作——host 权威校验后推进（骰局 state 与牌局 st 平行，走 diceDispatch）
+      if (data?.type === 'dice_action') {
+        if (gameKindRef.current !== 'dice') return;
+        const act = data.action;
+        if (!act || !['DICE_BID', 'DICE_CALL', 'DICE_REVEAL_DONE', 'DICE_ROULETTE_DONE'].includes(act.type)) return;
+        const d = dstRef.current;
+        if (!d) return;
+        if (act.type === 'DICE_BID') {
+          if (d.phase !== 'bid' || act.pid !== d.curPlayer) return;
+          if (!diceLegalBid(d, act.count, act.face)) return;
+        } else if (act.type === 'DICE_CALL') {
+          if (d.phase !== 'bid' || act.pid !== d.curPlayer || !d.lastBid) return;
+        } else if (act.type === 'DICE_REVEAL_DONE') {
+          if (d.phase !== 'reveal') return;
+        } else if (act.type === 'DICE_ROULETTE_DONE') { // 多端各自收尾，首个推进后其余被拒（幂等）
+          if (d.phase !== 'roulette') return;
+        }
+        diceDispatch(act);
+        return;
+      }
+      if (data?.type === 'game_action') {
+        const act = data.action;
+        const s = stRef.current;
+        const pid = c.playerId;
+        const allowed = ['PLAY', 'CHALLENGE', 'CONTINUE', 'PEEK_REVEAL', 'RECONSIDER', 'BEGIN_DEALING', 'EVENT_CHOICE', 'SKILL_USE'];
+        if (!allowed.includes(act.type)) return;
+        if (act.type === 'SKILL_USE') {
+          // 仅角色本人可发动（引擎 skillAvailable 再校验一层）
+          if (pid !== act.pid) return;
+          dispatch(act);
+          return;
+        }
+        if (act.type === 'EVENT_CHOICE') {
+          // 仅抉择者本人可选
+          const ec = s.eventChoice;
+          if (!ec || pid !== ec.chooserId) return;
+          dispatch(act);
+          return;
+        }
+        if (act.type === 'BEGIN_DEALING') {
+          if (s.phase !== 'event') return;
+          dispatch(act);
+          return;
+        }
+        const p = s.players.find(x => x.id === pid);
+        if (!p || !p.alive) return;
+        if (act.type === 'PEEK_REVEAL') {
+          if (s.phase !== 'peek_phase') return;
+          if (s.lastClaim?.playerId !== pid) return;
+          const maxPeek = Math.min(3, s.tableCards.length - 1);
+          if (act.ids && act.ids.length > maxPeek) return;
+          if (act.ids && !act.ids.every(id => s.tableCards.some(c => c.id === id))) return;
+        } else if (act.type === 'RECONSIDER') {
+          if (s.phase !== 'reconsider_phase') return;
+          if (s.challengerId !== pid) return;
+          if (!['challenge', 'continue'].includes(act.decision)) return;
+        } else {
+          if (pid !== s.curPlayer) return;
+          if (act.type === 'PLAY') {
+            if (s.phase !== 'player_turn') return;
+            const handIds = p.hand.map(card => card.id);
+            if (!act.ids || !act.ids.every(id => handIds.includes(id))) return;
+          }
+          if (act.type === 'CHALLENGE') {
+            if (s.phase !== 'challenge_phase') return;
+            if (act.cid !== pid) return;
+          }
+          if (act.type === 'CONTINUE') {
+            if (s.phase !== 'player_turn' && s.phase !== 'challenge_phase') return;
+          }
+        }
+        dispatch(act);
+      } else if (data?.type === 'meta') {
+        // 房主广播的元信息，房主自己也会收到
+        if (data.subType === 'PAUSE') setPaused(true);
+        else if (data.subType === 'RESUME') setPaused(false);
+        else if (data.subType === 'PLAYER_OFFLINE') setLeftAnn({ pid: data.pid, name: data.name, deadline: (data.leftAt || Date.now()) + 90000 });
+        else if (data.subType === 'PLAYER_ONLINE') setLeftAnn(prev => (prev && prev.pid === data.pid) ? null : prev);
+      } else if (data?.type === 'chat') {
+        // host 接收侧清洗后再入列/转发
+        const msg = { name: sanitizeChatName(data.name), text: sanitizeChatText(data.text), time: Date.now() };
+        setChatMsgs(prev => [...prev.slice(-50), msg]);
+        try { Sfx.play('uiChat'); } catch (e) {} // 消息到达提示音
+        mpRef.current.conns.forEach(ec => {
+          if (ec.open) try { ec.send({ type: 'chat', ...msg }); } catch (e) {}
+        });
+      } else if (data?.type === 'emote') {
+        // 表情互动——host 校验合法性与发送者存活后入列、调度 AI 反应并广播
+        if (!EMOTE_VALID.has(data.emote)) return;
+        try { Sfx.play('uiChat'); } catch (e) {} // 表情到达提示音
+        { // 全桌节流（host 权威）——超频直接丢弃，不广播不气泡
+          const now = Date.now();
+          if (now - emoteGateRef.current < EMOTE_GLOBAL_MS) return;
+          emoteGateRef.current = now;
+        }
+        const pid = c.playerId;
+        const s = stRef.current;
+        const sender = s && s.players && s.players[pid];
+        if (!sender || !sender.alive) return;
+        pushEmote(pid, data.emote);
+        scheduleAiEmoteReaction(data.emote, s);
+        mpRef.current.conns.forEach(ec => {
+          if (ec.open) try { ec.send({ type: 'emote', pid, emote: data.emote }); } catch (e) {}
+        });
+      } else if (data?.type === 'client_left') {
+        try { c.close(); } catch (e) {}
+      }
+    });
+  };
+
   const startMulti = useCallback((rid, pls, host, mp, difficulty = 'normal', playMode = 'cards', turnLimit = DEFAULT_TURN_LIMIT) => {
     mpRef.current = mp;
     setTurnLimit(turnLimit);
@@ -686,6 +841,7 @@ function Game() {
       });
     }
     setIsHost(host);
+    wasHostRef.current = !!host; // 原房主标记：掉线后只重连不接管
     setMpPlayers(pls);
     roomIdRef.current = rid;
     gameStartRef.current = Date.now();
@@ -703,147 +859,7 @@ function Game() {
     localPlayerIdRef.current = humanLobbyIdx;
     connRef.current = !host && mp ? (mp.conns?.[0] || null) : null;
     if (mp) mp.inGame = true;
-    const setupHostConnListener = (c) => {
-      c.on('close', () => {
-        const pid = c.playerId;
-        if (pid == null) return;
-        if (mpRef.current) mpRef.current.conns = mpRef.current.conns.filter(x => x !== c);
-        toast.info('玩家断开连接，等待重连...');
-        // 断线可视化——host 横幅 + 广播 client 同步展示（原 toast 一闪而过，旁观者不知情）
-        const offP = stRef.current && stRef.current.players && stRef.current.players[pid];
-        setLeftAnn({ pid: pid, name: (offP && offP.name) || '玩家', deadline: Date.now() + 90000 });
-        mpRef.current.conns.forEach(ec => {
-          if (ec.open) try { ec.send({ type: 'meta', subType: 'PLAYER_OFFLINE', pid: pid, name: (offP && offP.name) || '玩家', leftAt: Date.now() }); } catch (e) {}
-        });
-        // 90s 未重连 → 自动离席（先推进阻塞点再清人，动作序列见 playerLeftActions）
-        if (leftTimersRef.current[pid]) clearTimeout(leftTimersRef.current[pid]);
-        leftTimersRef.current[pid] = setTimeout(() => {
-          delete leftTimersRef.current[pid];
-          const s = stRef.current;
-          const p = s && s.players && s.players[pid];
-          if (!p || !p.alive || !p.isHuman) return; // 已重连后复活判定在此（重连会清 timer，这里是兜底）
-          playerLeftActions(s, pid).forEach(a => dispatch(a));
-          toast.info((p.name || '玩家') + ' 长时间未重连，已自动离席');
-          setLeftAnn(null); // 离席落地，撤横幅
-          if (mpRef.current && mpRef.current.conns) mpRef.current.conns.forEach(ec => {
-            if (ec.open) try { ec.send({ type: 'meta', subType: 'PLAYER_ONLINE', pid: pid }); } catch (e) {}
-          });
-        }, 90000);
-      });
-      c.on('data', data => {
-        if (data?.type === 'client_left' && gameKindRef.current === 'dice') {
-          diceDispatch({ type: 'DICE_PLAYER_LEFT', pid: c.playerId }); // 骰局断线即出局
-          return;
-        }
-        // 骰局动作——host 权威校验后推进（骰局 state 与牌局 st 平行，走 diceDispatch）
-        if (data?.type === 'dice_action') {
-          if (gameKindRef.current !== 'dice') return;
-          const act = data.action;
-          if (!act || !['DICE_BID', 'DICE_CALL', 'DICE_REVEAL_DONE', 'DICE_ROULETTE_DONE'].includes(act.type)) return;
-          const d = dstRef.current;
-          if (!d) return;
-          if (act.type === 'DICE_BID') {
-            if (d.phase !== 'bid' || act.pid !== d.curPlayer) return;
-            if (!diceLegalBid(d, act.count, act.face)) return;
-          } else if (act.type === 'DICE_CALL') {
-            if (d.phase !== 'bid' || act.pid !== d.curPlayer || !d.lastBid) return;
-          } else if (act.type === 'DICE_REVEAL_DONE') {
-            if (d.phase !== 'reveal') return;
-          } else if (act.type === 'DICE_ROULETTE_DONE') { // 多端各自收尾，首个推进后其余被拒（幂等）
-            if (d.phase !== 'roulette') return;
-          }
-          diceDispatch(act);
-          return;
-        }
-        if (data?.type === 'game_action') {
-          const act = data.action;
-          const s = stRef.current;
-          const pid = c.playerId;
-          const allowed = ['PLAY', 'CHALLENGE', 'CONTINUE', 'PEEK_REVEAL', 'RECONSIDER', 'BEGIN_DEALING', 'EVENT_CHOICE', 'SKILL_USE'];
-          if (!allowed.includes(act.type)) return;
-          if (act.type === 'SKILL_USE') {
-            // 仅角色本人可发动（引擎 skillAvailable 再校验一层）
-            if (pid !== act.pid) return;
-            dispatch(act);
-            return;
-          }
-          if (act.type === 'EVENT_CHOICE') {
-            // 仅抉择者本人可选
-            const ec = s.eventChoice;
-            if (!ec || pid !== ec.chooserId) return;
-            dispatch(act);
-            return;
-          }
-          if (act.type === 'BEGIN_DEALING') {
-            if (s.phase !== 'event') return;
-            dispatch(act);
-            return;
-          }
-          const p = s.players.find(x => x.id === pid);
-          if (!p || !p.alive) return;
-          if (act.type === 'PEEK_REVEAL') {
-            if (s.phase !== 'peek_phase') return;
-            if (s.lastClaim?.playerId !== pid) return;
-            const maxPeek = Math.min(3, s.tableCards.length - 1);
-            if (act.ids && act.ids.length > maxPeek) return;
-            if (act.ids && !act.ids.every(id => s.tableCards.some(c => c.id === id))) return;
-          } else if (act.type === 'RECONSIDER') {
-            if (s.phase !== 'reconsider_phase') return;
-            if (s.challengerId !== pid) return;
-            if (!['challenge', 'continue'].includes(act.decision)) return;
-          } else {
-            if (pid !== s.curPlayer) return;
-            if (act.type === 'PLAY') {
-              if (s.phase !== 'player_turn') return;
-              const handIds = p.hand.map(card => card.id);
-              if (!act.ids || !act.ids.every(id => handIds.includes(id))) return;
-            }
-            if (act.type === 'CHALLENGE') {
-              if (s.phase !== 'challenge_phase') return;
-              if (act.cid !== pid) return;
-            }
-            if (act.type === 'CONTINUE') {
-              if (s.phase !== 'player_turn' && s.phase !== 'challenge_phase') return;
-            }
-          }
-          dispatch(act);
-        } else if (data?.type === 'meta') {
-          // 房主广播的元信息，房主自己也会收到
-          if (data.subType === 'PAUSE') setPaused(true);
-          else if (data.subType === 'RESUME') setPaused(false);
-          else if (data.subType === 'PLAYER_OFFLINE') setLeftAnn({ pid: data.pid, name: data.name, deadline: (data.leftAt || Date.now()) + 90000 });
-          else if (data.subType === 'PLAYER_ONLINE') setLeftAnn(prev => (prev && prev.pid === data.pid) ? null : prev);
-        } else if (data?.type === 'chat') {
-          // host 接收侧清洗后再入列/转发
-          const msg = { name: sanitizeChatName(data.name), text: sanitizeChatText(data.text), time: Date.now() };
-          setChatMsgs(prev => [...prev.slice(-50), msg]);
-          try { Sfx.play('uiChat'); } catch (e) {} // 消息到达提示音
-          mpRef.current.conns.forEach(ec => {
-            if (ec.open) try { ec.send({ type: 'chat', ...msg }); } catch (e) {}
-          });
-        } else if (data?.type === 'emote') {
-          // 表情互动——host 校验合法性与发送者存活后入列、调度 AI 反应并广播
-          if (!EMOTE_VALID.has(data.emote)) return;
-          try { Sfx.play('uiChat'); } catch (e) {} // 表情到达提示音
-          { // 全桌节流（host 权威）——超频直接丢弃，不广播不气泡
-            const now = Date.now();
-            if (now - emoteGateRef.current < EMOTE_GLOBAL_MS) return;
-            emoteGateRef.current = now;
-          }
-          const pid = c.playerId;
-          const s = stRef.current;
-          const sender = s && s.players && s.players[pid];
-          if (!sender || !sender.alive) return;
-          pushEmote(pid, data.emote);
-          scheduleAiEmoteReaction(data.emote, s);
-          mpRef.current.conns.forEach(ec => {
-            if (ec.open) try { ec.send({ type: 'emote', pid, emote: data.emote }); } catch (e) {}
-          });
-        } else if (data?.type === 'client_left') {
-          try { c.close(); } catch (e) {}
-        }
-      });
-    };
+    const setupHostConnListener = (c) => { if (setupHostConnRef.current) setupHostConnRef.current(c); };
     if (host && mp) {
       mp.onReconnect = (conn) => {
         const onReconnectData = (data) => {
@@ -1031,6 +1047,7 @@ function Game() {
     const conn = connRef.current;
     if (!conn) return;
     const handler = (data) => {
+      lastHostSeenRef.current = Date.now(); // 任何来自房主的消息都算心跳
       if (data?.type === 'meta') {
         if (data.subType === 'PAUSE') setPaused(true);
         else if (data.subType === 'RESUME') setPaused(false);
@@ -1077,6 +1094,94 @@ function Game() {
     try { reconPeerRef.current?.destroy?.(); } catch (e) {}
     reconPeerRef.current = null;
   };
+  // v180 房主转移：重连目标——先原房主地址，两轮失败后改连继任房主地址
+  const connectHostTarget = (rid, attempt) => `ld-${rid}-${attempt <= 2 ? 'h' : 'h2'}`;
+  // 原房主掉线后，由在线真人中座次最靠前者用最后快照接管（内测妥协：快照含各家手牌）
+  // 原房主（wasHostRef）只重连不接管，防止信令恢复后双房主；接管成功后广播链自动恢复
+  // 信令瞬时不稳时 new Peer 可能长时间不 open 也不报错 → 10 秒超时重建，最多 3 次
+  const attemptTakeOver = (n) => {
+    if (n > 3) { takingOverRef.current = false; toast.error('接任房主失败，请返回重进'); return false; }
+    const snap = fullSnapRef.current;
+    const rid = roomIdRef.current;
+    if (!snap || !rid) return false;
+    const src = snap.gameKind === 'dice' ? snap.dst : snap.st;
+    if (!src || !src.players) return false;
+    const myPid = localPlayerIdRef.current;
+    const humans = src.players.filter(p => p.isHuman && p.alive && p.id !== myPid && p.id !== snap.hostPid).map(p => p.id); // 排除原房主（掉线者）
+    if (humans.length && Math.min(...humans) < (myPid == null ? Infinity : myPid)) return false; // 有更靠前的真人，归他接管
+    takingOverRef.current = true;
+    try { connRef.current?.close?.(); } catch (e) {}
+    connRef.current = null;
+    try { reconPeerRef.current?.destroy?.(); } catch (e) {}
+    reconPeerRef.current = null;
+    try { mpRef.current?.peer?.destroy?.(); } catch (e) {}
+    const peer = new Peer('ld-' + rid + '-h2', { debug: 0, config: ICE_CONFIG });
+    const mp = { peer, conns: [], inGame: true };
+    mpRef.current = mp;
+    const myName = myPid != null && src.players[myPid] ? (src.players[myPid].name || '玩家') : '玩家';
+    let settled = false;
+    // 复刻原房主的 reconnect 协议：老 client 报名字 → 对号入座 → 下发公开态；join=掉线者刷新后从大厅回座
+    peer.on('connection', conn => {
+      const onData = (data) => {
+        if (data?.type !== 'reconnect' && data?.type !== 'join') return;
+        try { conn.off('data', onData); } catch (e) {}
+        const s = stRef.current;
+        const targetP = s && s.players.find(p => p.name === data.name && !p.isLocal && !p.isAI);
+        if (targetP) {
+          conn.playerId = targetP.id;
+          if (leftTimersRef.current[targetP.id]) { clearTimeout(leftTimersRef.current[targetP.id]); delete leftTimersRef.current[targetP.id]; }
+          mp.conns = mp.conns.filter(c => c.playerId !== targetP.id);
+          mp.conns.push(conn);
+          try { conn.send({ type: 'meta', subType: 'HOST_TAKEN', name: myName }); } catch (e) {}
+          if (data.type === 'join') {
+            // 掉线者经大厅回座（join 协议）：补发 welcome + game_start，让 client 端大厅流程直接进对局屏
+            try { conn.send({ type: 'welcome', playerId: targetP.id }); } catch (e) {}
+            try { conn.send({ type: 'game_start', players: s.players.map(p => ({ id: p.id, name: p.name, isHost: p.id === localPlayerIdRef.current, isAI: !!p.isAI, ready: true })), playMode: gameKindRef.current === 'dice' ? 'dice' : 'cards', turnLimit: turnLimitRef.current }); } catch (e) {}
+          }
+          try { conn.send({ type: 'state_sync', state: toPublicState(s, targetP.id) }); } catch (e) {}
+          setLeftAnn(null);
+          mp.conns.forEach(ec => { if (ec.open && ec !== conn) try { ec.send({ type: 'meta', subType: 'PLAYER_ONLINE', pid: targetP.id }); } catch (e) {} });
+          if (setupHostConnRef.current) setupHostConnRef.current(conn);
+        } else {
+          try { conn.send({ type: 'host_returned_lobby' }); } catch (e) {}
+          try { conn.close(); } catch (e) {}
+        }
+      };
+      conn.on('data', onData);
+    });
+    const retry = () => { if (settled) return; settled = true; try { peer.destroy(); } catch (e) {} setTimeout(() => attemptTakeOver(n + 1), 1500); };
+    peer.on('open', () => {
+      settled = true;
+      wasHostRef.current = true;
+      setIsHost(true);
+      setReconnecting(false);
+      // 座位号以快照为准：除掉线房主外的唯一真人就是自己（继任条件已保证），修正 localPlayerIdRef 可能的历史偏差
+      const meP = src.players.find(p => p.isHuman && p.alive && p.id !== snap.hostPid);
+      const myPid2 = meP ? meP.id : myPid;
+      localPlayerIdRef.current = myPid2;
+      if (snap.gameKind === 'dice' && snap.dst) {
+        diceDispatch({ type: 'SYNC_DICE', state: snap.dst });
+      } else if (snap.st) {
+        // 牌局按新视角重标 isLocal（快照是原房主视角）
+        dispatch({ type: 'SYNC_STATE', state: { ...snap.st, players: snap.st.players.map(pl => ({ ...pl, isLocal: pl.id === myPid2 })) } });
+      }
+      if (snap.turnLimit != null) setTurnLimit(snap.turnLimit);
+      // 掉线的其他真人：挂 90s 自动离席计时 + 断线横幅（与原房主侧断连处理一致）
+      src.players.filter(p => p.isHuman && p.alive && p.id !== myPid).forEach(p => {
+        setLeftAnn({ pid: p.id, name: p.name || '玩家', deadline: Date.now() + 90000 });
+        if (leftTimersRef.current[p.id]) clearTimeout(leftTimersRef.current[p.id]);
+        leftDeadlinesRef.current[p.id] = Date.now() + 90000; // 截止时间由快照 interval 的 host tick 检查执行
+      });
+      toast.success('你已接任房主，牌局继续');
+      takingOverRef.current = false;
+    });
+    peer.on('error', (err) => { try { localStorage.setItem('__to_err', String(err && err.type || err)); } catch (e) {} if (!settled && !peer.open) retry(); else takingOverRef.current = false; });
+    setTimeout(() => { if (!settled && !peer.open) retry(); }, 10000);
+    return true;
+  };
+
+  const takeOverHost = () => attemptTakeOver(1);
+
   const reconnectToHost = useCallback(() => {
     if (isHost) return;
     const rid = roomIdRef.current;
@@ -1084,6 +1189,7 @@ function Game() {
     setReconnecting(true);
     reconCleanup(); // 清上轮残留 peer/timer
     toast.info('连接断开，正在重连...');
+    if (takeOverHost()) return; // 满足继任条件则直接接管，不再重连旧地址
 
     const tryReconnect = (attempt) => {
       if (attempt > 5) {
@@ -1107,7 +1213,7 @@ function Game() {
           const newPeer = new Peer({ debug: 0, config: ICE_CONFIG });
           reconPeerRef.current = newPeer;
           newPeer.on('open', () => {
-            const conn = newPeer.connect(`ld-${rid}-h`, { reliable: true, serialization: 'json' });
+            const conn = newPeer.connect(connectHostTarget(rid, attempt), { reliable: true, serialization: 'json' });
             conn.on('open', () => {
               mpRef.current = { peer: newPeer, conns: [conn], destroy: () => newPeer.destroy(), inGame: true };
               connRef.current = conn;
@@ -1146,7 +1252,7 @@ function Game() {
             reconTimer(() => tryReconnect(attempt + 1), 2000);
           });
         } else {
-          const conn = mp.peer.connect(`ld-${rid}-h`, { reliable: true, serialization: 'json' });
+          const conn = mp.peer.connect(connectHostTarget(rid, attempt), { reliable: true, serialization: 'json' });
           conn.on('open', () => {
             mp.conns = [conn];
             mp.inGame = true;
@@ -1185,6 +1291,7 @@ function Game() {
     };
     tryReconnect(1);
   }, [isHost, st.players]);
+  reconnectFnRef.current = reconnectToHost;
 
   useEffect(function () {
     return function () {
@@ -1278,6 +1385,46 @@ function Game() {
     return () => clearTimeout(t);
   }, [mode, isHost, paused, st]);
 
+  // ── v180 房主转移：host 定期广播完整快照（3 秒一拍，供继任者接管重建牌局） ──
+  useEffect(() => {
+    if (mode !== 'multiplayer' || !isHost) return undefined;
+    const iv = setInterval(() => {
+      const mp = mpRef.current;
+      if (!mp || !mp.conns) return;
+      // 掉线者自动离席（deadline 到点执行；写在此 tick 里比 setTimeout 可靠）
+      Object.entries(leftDeadlinesRef.current).forEach(([pidStr, dl]) => {
+        if (Date.now() < dl) return;
+        const pid = Number(pidStr);
+        delete leftDeadlinesRef.current[pid];
+        const sNow = stRef.current;
+        const pp = sNow && sNow.players && sNow.players[pid];
+        if (!pp || !pp.alive || !pp.isHuman) { setLeftAnn(prev => (prev && prev.pid === pid) ? null : prev); return; }
+        playerLeftActions(sNow, pid).forEach(a => dispatch(a));
+        toast.info((pp.name || '玩家') + ' 长时间未重连，已自动离席');
+        setLeftAnn(prev => (prev && prev.pid === pid) ? null : prev);
+      });
+      const snap = { gameKind: gameKindRef.current, st: stRef.current, dst: dstRef.current, turnLimit: turnLimitRef.current, hostPid: localPlayerIdRef.current };
+      try { localStorage.setItem('__snap_send', String(Date.now())); } catch (e) {}
+      mp.conns.forEach(c => { if (c.open) try { c.send({ type: 'host_snap', snap }); } catch (e) {} });
+    }, 3000);
+    return () => clearInterval(iv);
+  }, [mode, isHost]);
+
+  // ── v180 房主静默超时：PeerJS 对端销毁不一定触发 close，快照 3s 一拍，10s 无消息即视为掉线 ──
+  useEffect(() => {
+    if (mode !== 'multiplayer' || isHost) return undefined;
+    const iv = setInterval(() => {
+      if (reconnectingRef.current || takingOverRef.current || wasHostRef.current) return; // 接管成功后自己是房主，收不到消息属正常，不再触发重连
+      if (!connRef.current) return;
+      if (gameStartRef.current && Date.now() - gameStartRef.current < 15000) return;
+      if (Date.now() - lastHostSeenRef.current > 10000) {
+        lastHostSeenRef.current = Date.now(); // 先重置，避免接管失败后每 2s 重触发
+        reconnectFnRef.current();
+      }
+    }, 2000);
+    return () => clearInterval(iv);
+  }, [mode, isHost]);
+
   // 骰局广播—
   useEffect(() => {
     if (gameKind !== 'dice' || mode !== 'multiplayer' || !isHost || !dst) return;
@@ -1297,10 +1444,13 @@ function Game() {
     const handler = (data) => {
       if (data && data.type === 'state_sync') {
         dispatch({ type: 'SYNC_STATE', state: data.state });
+      } else if (data && data.type === 'host_snap') {
+        fullSnapRef.current = data.snap || null; try { localStorage.setItem('__snap_recv', String(Date.now())); } catch (e) {} // 房主快照：仅掉线接管时使用，不进渲染
       } else if (data && data.type === 'dice_state_sync') { // 骰局同步接管（host 公开态）
         diceDispatch({ type: 'SYNC_DICE', state: data.state });
       } else if (data && data.type === 'meta') {
-        if (data.subType === 'PAUSE') setPaused(true);
+        if (data.subType === 'HOST_TAKEN') toast.info((data.name || '玩家') + ' 已接任房主');
+        else if (data.subType === 'PAUSE') setPaused(true);
         else if (data.subType === 'RESUME') setPaused(false);
       } else if (data && data.type === 'host_returned_lobby') {
         connRef.current = null;

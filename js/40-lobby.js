@@ -120,17 +120,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
     });
   }, [players, isHost]);
 
-  const ICE_CONFIG = {
-    iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun.cloudflare.com:3478' },
-      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
-      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
-    ]
-  };
-
+  // ICE_CONFIG 已提升为全局常量（00-constants.js）：50-game 的重连/接管也引用它
   const broadcastPlayerList = useCallback((playerList) => {
     const mp = mpRef.current;
     if (!mp || !mp.conns) return;
@@ -254,7 +244,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
   }, [cleanup, name, user]);
 
   /* 加入主体（可重试）。joinRoom 负责校验，这里负责握手与超时自动重试 */
-  const joinRoomInner = (c, isRetry) => {
+  const joinRoomInner = (c, isRetry, suffix) => { // suffix：'h'=原房主 / 'h2'=接任房主（v180 房主转移回退）
     let retryDone = isRetry;
     try {
       cleanup();
@@ -264,7 +254,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
         try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (e) {}
       });
       peer.on('open', () => {
-        const conn = peer.connect(`ld-${c}-h`, { reliable: true, serialization: 'json' });
+        const conn = peer.connect(`ld-${c}-${suffix || 'h'}`, { reliable: true, serialization: 'json' });
         let connected = false;
         conn.on('open', () => {
           connected = true;
@@ -314,8 +304,11 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
               ...p,
               isLocal: p.id === myId
             }));
-            try { localStorage.setItem('ld_last_room', roomId); } catch (e) {} // 记住房号供下次预填
-            onMultiStart(roomId, gamePlayers, false, mpRef.current, mpDifficulty, data.playMode || 'cards', TURN_LIMIT_OPTIONS.includes(data.turnLimit) ? data.turnLimit : DEFAULT_TURN_LIMIT); // 玩法与时限随开局下发
+            // v180 修复：conn.on('data') 闭包捕获的是加入时那次渲染，roomId state 当时还是空串
+            // → 一律读 roomIdRef.current（useEffect 已同步最新值），client 端对局内房号常显也依赖此修复
+            const ridNow = roomIdRef.current || roomId;
+            try { localStorage.setItem('ld_last_room', ridNow); } catch (e) {} // 记住房号供下次预填
+            onMultiStart(ridNow, gamePlayers, false, mpRef.current, mpDifficulty, data.playMode || 'cards', TURN_LIMIT_OPTIONS.includes(data.turnLimit) ? data.turnLimit : DEFAULT_TURN_LIMIT); // 玩法与时限随开局下发
           }
         });
         conn.on('error', (e) => {
@@ -348,7 +341,15 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
       peer.on('error', e => {
         console.error('PeerJS client error:', e.type, e);
         setJoining(false);
-        if (e.type === 'peer-unavailable') setErr('房间不存在或房主已离开，请确认房间号');
+        if (e.type === 'peer-unavailable') {
+          // v180：原房主地址不存在时，自动改试接任房主地址（一次），仍失败才报错
+          if (suffix !== 'h2' && !retryDone) {
+            toast.info('原房主不在线，尝试接任房主…');
+            setTimeout(() => joinRoomInner(c, true, 'h2'), 400);
+            return;
+          }
+          setErr('房间不存在或房主已离开，请确认房间号');
+        }
         else if (e.type === 'network' || e.type === 'server-error') setErr('信令服务器连接失败，请检查网络');
         else setErr('加入失败(' + e.type + '): ' + e.message);
         toast.error('加入失败(' + e.type + ')');

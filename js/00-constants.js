@@ -129,6 +129,18 @@ const DEFAULT_TURN_LIMIT = 30;
 const CHALLENGE_SECONDS = 15;      // 质疑/偷看/反悔阶段时限
 const HOST_GRACE_MS = 15000;       // 房主代打比玩家本地倒计时多等的时间
 
+// ── WebRTC 连接配置（大厅与对局屏共用；原为 40-lobby 组件局部常量，50-game 引用即 ReferenceError——v133 起重连失败与接管挂起的共同根因） ──
+const ICE_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+  ]
+};
+
 // ── localStorage 键名 ──
 const STATS_KEY = '__ld_stats';
 const USER_DB_KEY = 'ld_users';
