@@ -16,6 +16,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
   const [mpDifficulty, setMpDifficulty] = useState((entryMode && entryMode.difficulty) || 'normal'); // 预选
   const [mpPlayMode, setMpPlayMode] = useState((entryMode && entryMode.playMode) || 'cards');
   const [joining, setJoining] = useState(false);
+  const [joinStage, setJoinStage] = useState(''); // 连接阶段提示：连接服务器→打通网络通道→已连上
   const playersRef = useRef([]);
   useEffect(() => { playersRef.current = players; }, [players]);
   // 公开房间发现（08-lobby-beacon）：房主可见性 + 槽位信息亭 + 房间列表
@@ -248,16 +249,19 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
     let retryDone = isRetry;
     try {
       cleanup();
+      setJoinStage('连接服务器');
       const peer = new Peer({ debug: 0, config: ICE_CONFIG });
       mpRef.current = { peer, conns: [], destroy: () => peer.destroy() };
       peer.on('disconnected', () => {
         try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (e) {}
       });
       peer.on('open', () => {
+        setJoinStage('打通网络通道'); // 信令已通，正在 ICE 打洞（国内 STUN 置顶，一般 1~3 秒）
         const conn = peer.connect(`ld-${c}-${suffix || 'h'}`, { reliable: true, serialization: 'json' });
         let connected = false;
         conn.on('open', () => {
           connected = true;
+          setJoinStage('已连上');
           setJoining(false);
           mpRef.current.conns.push(conn);
           conn.send({ type: 'join', name, reputation: user?.reputation ?? 100 });
@@ -270,7 +274,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
           if (data?.type === 'join_rejected') {
             setErr(data.reason || '被房主拒绝');
             toast.error(data.reason || '加入被拒绝');
-            setJoining(false);
+            setJoining(false); setJoinStage('');
             try { conn.close(); } catch (e) {}
             try { peer.destroy(); } catch (e) {}
             mpRef.current = null;
@@ -314,10 +318,10 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
         conn.on('error', (e) => {
           console.error('Conn error:', e);
           setErr('连接房主失败: ' + (e.message || e));
-          setJoining(false);
+          setJoining(false); setJoinStage('');
         });
         conn.on('close', () => {
-          setJoining(false);
+          setJoining(false); setJoinStage('');
           if (mpRef.current?.inGame) return;
           setErr('与房主的连接已断开');
           setView('menu');
@@ -334,13 +338,13 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
             setTimeout(() => joinRoomInner(c, true), 300);
           } else {
             setErr('连接超时，请确认房主已创建房间后重试');
-            setJoining(false);
+            setJoining(false); setJoinStage('');
           }
         }, 15000);
       });
       peer.on('error', e => {
         console.error('PeerJS client error:', e.type, e);
-        setJoining(false);
+        setJoining(false); setJoinStage('');
         if (e.type === 'peer-unavailable') {
           // v180：原房主地址不存在时，自动改试接任房主地址（一次），仍失败才报错
           if (suffix !== 'h2' && !retryDone) {
@@ -355,7 +359,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
         toast.error('加入失败(' + e.type + ')');
       });
     } catch (e) { setErr('无法加入: ' + e.message);
-      setJoining(false); }
+      setJoining(false); setJoinStage(''); }
   };
   const joinRoom = useCallback((codeArg) => {
     const c = (typeof codeArg === 'string' ? codeArg : code).trim().toUpperCase();
@@ -575,7 +579,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
       disabled: !code.trim() || !name.trim() || joining,
       onClick: joinRoom,
       style: { width: 280 }
-    }, joining ? h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, h(Icon.Loader2, { size: 15 }), '连接中...') : (!code.trim() ? '请输入房间号' : (!name.trim() ? '请输入昵称' : '加入房间'))),
+    }, joining ? h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, h(Icon.Loader2, { size: 15 }), (joinStage || '连接中') + '...') : (!code.trim() ? '请输入房间号' : (!name.trim() ? '请输入昵称' : '加入房间'))),
     h('button', { className: 'btn btn-ghost', onClick: () => { setErr(''); setView('browse'); } }, h(Icon.Search, { size: 15 }), '浏览公开房间'),
     h('button', { className: 'btn btn-ghost', onClick: () => { setView('menu');
         setErr(''); } }, h(Icon.ArrowLeft, { size: 16 }), '返回'),
@@ -777,7 +781,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
         setMyPlayerId(null);
         myPlayerIdRef.current = null;
         setMpDifficulty('normal');
-        setJoining(false);
+        setJoining(false); setJoinStage('');
         setRoomId('');
         setCode(''); }
     }, h(Icon.ArrowLeft, { size: 16 }), '返回'),
