@@ -77,6 +77,9 @@ if git diff --cached --quiet; then
 else
   git commit -m 'build: 更新 gh-pages（落地页 + 单文件版 + 统计模块）'
   git push origin gh-pages
+  # v180 补丁：Pages 构建偶尔不自动排队，推送后主动触发一次（token 取自 remote url）
+  _tok=$(git remote get-url origin 2>/dev/null | sed -n 's|https://[^:]*:\([^@]*\)@.*|\1|p')
+  [ -n "$_tok" ] && curl -s -X POST -H "Authorization: token $_tok" "https://api.github.com/repos/Singularity-10/liars-deck/pages/builds" -o /dev/null || true
 fi
 git checkout main
 
