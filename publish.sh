@@ -13,6 +13,8 @@
 # 推送」收敛成一条命令，避免手改产物导致仓库与线上不一致（CI 会校验这点）。
 set -euo pipefail
 cd "$(dirname "$0")"
+# 本机 npm 全局 bin（uglifyjs 常装在用户级前缀下，PATH 常缺）
+export PATH="$HOME/.npm-global/bin:$PATH"
 
 WEB_TITLE='酒馆 {version} - 骗子牌酒馆网页版在线玩'
 

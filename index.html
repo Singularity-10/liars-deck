@@ -1,306 +1,881 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>骗子牌酒馆网页版 - 骗子酒馆在线玩 | 免下载·好友联机</title>
-<meta name="description" content="骗子牌酒馆（Liar's Bar）中文网页版，免费在线玩，无需下载安装。骗子酒馆（Liar's Bar）扑克玩法的中文网页版，免下载、免安装、免注册。八位 AI 老千会撒谎，也有大话骰玩法；把房号发给朋友就能联机，人不够自动补 AI。手机浏览器打开即玩。">
-<meta name="keywords" content="骗子牌酒馆,骗子牌酒馆网页版,骗子牌酒馆在线玩,骗子酒馆,骗子酒馆网页版,骗子酒馆在线玩,Liar's Bar,Liar's Bar 网页版,免下载,好友联机,大话骰,卡牌推理游戏,心理博弈游戏">
-<meta property="og:title" content="骗子牌酒馆网页版 - 扑克诈唬在线玩">
-<meta property="og:description" content="免下载、免安装、免注册。八位 AI 老千面不改色地撒谎，你敢质疑吗？房号发给朋友就能联机，手机打开即玩。">
-<meta property="og:url" content="https://singularity-10.github.io/liars-deck/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="骗子牌酒馆">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://singularity-10.github.io/liars-deck/og-image.png">
-<meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="骗子牌酒馆 · 真话保命，谎话上膛">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="骗子牌酒馆网页版 - 骗子酒馆在线玩 | 免下载·好友联机">
-<meta name="twitter:description" content="免下载、免安装、免注册。八位 AI 老千面不改色地撒谎，你敢质疑吗？房号发给朋友就能联机，手机打开即玩。">
-<meta name="twitter:image" content="https://singularity-10.github.io/liars-deck/og-image.png">
-<link rel="canonical" href="https://singularity-10.github.io/liars-deck/">
-<link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#14100b">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="骗子牌酒馆">
-<style>
-  :root {
-    --bg: #171210; --text: hsl(36 28% 84%); --dim: hsl(33 16% 58%); --faint: hsl(32 12% 40%);
-    --accent: #b08d57; --bright: #e9c877; --border: #3a2f28; --border-soft: #2b231d;
-    --panel: rgba(43,31,26,0.72); --surface: #3f2f20;
-    --tint: rgba(43,31,26,0.80); --stitch: rgba(194,162,122,0.38); --rivet: #8a6a3a;
-    --tex-oak: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='210'>%0A<rect y='0' width='420' height='70' fill='rgba(110,76,36,0.16)'/><rect y='70' width='420' height='70' fill='rgba(60,40,18,0.14)'/><rect y='140' width='420' height='70' fill='rgba(100,68,32,0.16)'/>%0A<g stroke='rgba(0,0,0,0.32)' stroke-width='1.6'>%0A<line x1='0' y1='70' x2='420' y2='70'/><line x1='0' y1='140' x2='420' y2='140'/>%0A</g>%0A<g fill='none' stroke='rgba(233,200,119,0.11)' stroke-width='1.5'>%0A<path d='M 0 22 Q 130 18 420 24'/><path d='M 0 95 Q 160 91 420 97'/><path d='M 0 168 Q 140 164 420 170'/>%0A</g>%0A<g fill='none' stroke='rgba(40,24,10,0.30)' stroke-width='1'>%0A<path d='M 0 40 Q 120 36 420 42'/><path d='M 0 112 Q 150 108 420 114'/><path d='M 0 184 Q 130 180 420 186'/>%0A<path d='M 0 8 Q 110 12 420 6'/><path d='M 0 58 Q 140 62 420 56'/><path d='M 0 82 Q 120 86 420 80'/><path d='M 0 128 Q 140 132 420 126'/><path d='M 0 154 Q 120 158 420 152'/><path d='M 0 200 Q 140 204 420 198'/>%0A</g>%0A<g fill='rgba(45,26,10,0.4)'>%0A<ellipse cx='90' cy='36' rx='5' ry='2.6'/><ellipse cx='300' cy='110' rx='6' ry='3'/><ellipse cx='180' cy='182' rx='4.5' ry='2.4'/>%0A</g>%0A</svg>");
-    --font-title: 'LXGWTITLE', 'Noto Serif SC', serif;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    background-color: var(--bg);
-    background-image: var(--tex-oak);
-    background-size: 420px 210px;
-    color: var(--text);
-    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-    font-size: 14px; line-height: 1.6; overflow-x: hidden;
-  }
-  @font-face { font-family: 'LXGWTITLE'; src: url('./title-mini.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
-  .glow { position: fixed; inset: 0; pointer-events: none; z-index: 0;
-    background:
-      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212,162,78,0.10), transparent),
-      radial-gradient(ellipse 60% 40% at 50% 110%, rgba(192,69,62,0.08), transparent); }
-  .wrap { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 0 18px; }
+  <meta charset="UTF-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>骗子牌酒馆 v179 - Liar's Deck</title>
+  <meta name="description" content="经典骗子酒馆（Liar's Bar）玩法的中文网页版：出牌可以撒谎，质疑可以吹牌。免安装，手机打开即玩。">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="骗子牌酒馆">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="骗子牌酒馆 v179 - Liar's Deck">
+  <meta property="og:description" content="经典骗子酒馆玩法的中文网页版：出牌可以撒谎，质疑可以吹牌。免安装，打开即玩。">
+  <meta property="og:url" content="https://singularity-10.github.io/liars-deck/game.html">
+  <meta property="og:image" content="https://singularity-10.github.io/liars-deck/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="骗子牌酒馆 · 真话保命，谎话上膛">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="骗子牌酒馆 v179 - Liar's Deck">
+  <meta name="twitter:image" content="https://singularity-10.github.io/liars-deck/og-image.png">
+  <link rel="canonical" href="https://singularity-10.github.io/liars-deck/game.html">
+  <link rel="icon" href="https://singularity-10.github.io/liars-deck/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="https://singularity-10.github.io/liars-deck/apple-touch-icon.png">
+  <meta name="theme-color" content="#14100b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="骗子牌酒馆">
+  <link rel="preload" href="assets/fonts/title.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="js/vendor/react.production.min.js"></script>
+  <script src="js/vendor/react-dom.production.min.js"></script>
+  <script src="js/vendor/peerjs.min.js"></script>
+  <style>
+    /* ── 主题变量体系（C3 主题包）────────────────────────────
+       色板分五层：底/文字/强调/语义/纹理。JS 内联色值已批量映射到 var(--c-*)。
+       新增主题：复制任一 body[data-theme] 块改值即可。 */
+    :root, body[data-theme='tavern'] {
+      /* v122 风格化：黄铜×皮革×橡木色板（Brass Coal / Smoked Leather 参考）
+         黄铜=强调(accent 族) / 皮革=面板(panel 族) / 橡木=底(surface·bg 族) */
+      --c-bg: #171210;
+      --c-text: hsl(36 28% 84%);
+      --c-text-bright: hsl(38 32% 88%);
+      --c-text-dim: hsl(33 16% 58%);
+      --c-text-faint: hsl(32 12% 40%);
+      --c-accent: #b08d57;
+      --c-accent-soft: #d4b06a;
+      --c-danger: hsl(8 55% 42%);
+      --c-danger-deep: hsl(8 60% 38%);
+      --c-danger-bright: hsl(10 62% 52%);
+      --c-accent-bright: #e9c877;
+      --c-danger-shadow: rgba(140,45,30,0.3);
+      --c-success: hsl(95 28% 48%);
+      --c-ice: hsl(30 20% 72%);
+      --c-border: #3a2f28;
+      --c-border-soft: #2b231d;
+      --c-input-bg: #211a15;
+      --c-panel-bg: rgba(43,31,26,0.72);
+      --c-panel-strong: rgba(35,25,20,0.94);
+      --c-surface: #3f2f20;
+      --c-panel-border: rgba(122,90,64,0.45);
+      /* v150 纹理贴图 v3：纯矢量（不依赖 SVG 滤镜——华为 WebView GPU 栅格化不渲染 turbulence 类滤镜，v148~v149 真机隐形实锤） */
+      --tex-wood: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'>%0A<defs>%0A<linearGradient id='w1' x1='0' y1='0' x2='1' y2='0'>%0A<stop offset='0' stop-color='rgba(120,84,40,0.20)'/><stop offset='0.5' stop-color='rgba(60,40,18,0.12)'/><stop offset='1' stop-color='rgba(120,84,40,0.16)'/>%0A</linearGradient>%0A<linearGradient id='w2' x1='0' y1='0' x2='1' y2='0'>%0A<stop offset='0' stop-color='rgba(45,28,12,0.20)'/><stop offset='1' stop-color='rgba(95,64,30,0.14)'/>%0A</linearGradient>%0A</defs>%0A<rect width='88' height='420' fill='url(#w1)'/><rect x='214' width='94' height='420' fill='url(#w2)'/><rect x='308' width='112' height='420' fill='url(#w1)' opacity='0.8'/>%0A<g fill='none' stroke='rgba(0,0,0,0.30)' stroke-width='1.5'>%0A<line x1='88' y1='0' x2='88' y2='420'/><line x1='214' y1='0' x2='214' y2='420'/><line x1='308' y1='0' x2='308' y2='420'/>%0A</g>%0A<g fill='none' stroke='rgba(210,170,110,0.14)' stroke-width='1'>%0A<line x1='89.2' y1='0' x2='89.2' y2='420'/><line x1='215.2' y1='0' x2='215.2' y2='420'/><line x1='309.2' y1='0' x2='309.2' y2='420'/>%0A</g>%0A<g fill='none' stroke='rgba(225,185,120,0.13)' stroke-width='1.4'>%0A<path d='M 22 0 Q 27 70 21 150 Q 26 240 20 320 Q 24 380 21 420'/>%0A<path d='M 50 0 Q 46 60 51 140 Q 47 230 52 310 Q 48 370 51 420'/>%0A<path d='M 70 0 Q 74 80 69 160 Q 73 260 70 340 Q 72 390 69 420'/>%0A<path d='M 120 0 Q 116 70 121 150 Q 117 240 122 330 Q 118 380 121 420'/>%0A<path d='M 160 0 Q 164 60 159 140 Q 163 230 158 310 Q 162 370 159 420'/>%0A<path d='M 190 0 Q 186 80 191 170 Q 187 250 192 340 Q 188 390 190 420'/>%0A<path d='M 245 0 Q 249 70 244 150 Q 248 240 243 320 Q 247 380 245 420'/>%0A<path d='M 280 0 Q 276 60 281 140 Q 277 230 282 310 Q 278 370 280 420'/>%0A<path d='M 340 0 Q 344 80 339 160 Q 343 260 338 340 Q 342 390 340 420'/>%0A<path d='M 385 0 Q 381 70 386 150 Q 382 240 387 330 Q 383 380 385 420'/>%0A</g>%0A<g fill='none' stroke='rgba(40,22,8,0.28)' stroke-width='1.1'>%0A<path d='M 36 0 Q 39 75 34 155 Q 38 245 35 420'/>%0A<path d='M 137 0 Q 140 80 135 165 Q 139 250 136 420'/>%0A<path d='M 262 0 Q 265 75 260 155 Q 264 245 261 420'/>%0A<path d='M 362 0 Q 365 80 360 165 Q 364 250 361 420'/>%0A</g>%0A<g fill='none' stroke='rgba(50,30,12,0.35)' stroke-width='1'>%0A<ellipse cx='60' cy='150' rx='5' ry='9'/><ellipse cx='60' cy='150' rx='2.4' ry='4.6'/>%0A<ellipse cx='252' cy='300' rx='4.5' ry='8'/><ellipse cx='252' cy='300' rx='2.2' ry='4'/>%0A<ellipse cx='352' cy='96' rx='4' ry='7'/><ellipse cx='352' cy='96' rx='2' ry='3.6'/>%0A</g>%0A</svg>");
+      --tex-bar: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='210'>%0A<rect y='0' width='420' height='70' fill='rgba(110,76,36,0.16)'/><rect y='70' width='420' height='70' fill='rgba(60,40,18,0.14)'/><rect y='140' width='420' height='70' fill='rgba(100,68,32,0.16)'/>%0A<g stroke='rgba(0,0,0,0.32)' stroke-width='1.6'>%0A<line x1='0' y1='70' x2='420' y2='70'/><line x1='0' y1='140' x2='420' y2='140'/>%0A</g>%0A<g fill='none' stroke='rgba(233,200,119,0.11)' stroke-width='1.5'>%0A<path d='M 0 22 Q 130 18 420 24'/><path d='M 0 95 Q 160 91 420 97'/><path d='M 0 168 Q 140 164 420 170'/>%0A</g>%0A<g fill='none' stroke='rgba(40,24,10,0.30)' stroke-width='1'>%0A<path d='M 0 40 Q 120 36 420 42'/><path d='M 0 112 Q 150 108 420 114'/><path d='M 0 184 Q 130 180 420 186'/>%0A<path d='M 0 8 Q 110 12 420 6'/><path d='M 0 58 Q 140 62 420 56'/><path d='M 0 82 Q 120 86 420 80'/><path d='M 0 128 Q 140 132 420 126'/><path d='M 0 154 Q 120 158 420 152'/><path d='M 0 200 Q 140 204 420 198'/>%0A</g>%0A<g fill='rgba(45,26,10,0.4)'>%0A<ellipse cx='90' cy='36' rx='5' ry='2.6'/><ellipse cx='300' cy='110' rx='6' ry='3'/><ellipse cx='180' cy='182' rx='4.5' ry='2.4'/>%0A</g>%0A</svg>");
+      --panel-tint: rgba(43,31,26,0.64);
+      --c-dust: rgba(233,200,119,0.5);
+      /* 皮革面板质感变量（v122 新增；其它主题回退中性值） */
+      --panel-stitch: rgba(194,162,122,0.38);
+      --panel-brass-rivet: #8a6a3a;
+      --oak-grain: rgba(200,163,106,0.07);
+      --c-glow-top: hsla(0,60%,35%,0.12);
+      --c-glow-top2: hsla(0,70%,40%,0.1);
+      --c-glow-bottom: hsla(0,50%,30%,0.08);
+      --c-glow-side: hsla(0,40%,30%,0.05);
+      --c-vignette: hsla(25,40%,8%,0.45);
+      --c-smoke1: hsla(0,40%,40%,0.25);
+      --c-smoke2: hsla(0,30%,30%,0.2);
+      --c-candle1: rgba(255,180,80,0.15);
+      --c-candle2: rgba(255,150,60,0.11);
+      --c-wood-line1: rgba(90,55,25,0.18);
+      --c-wood-line2: rgba(70,42,18,0.22);
+      --c-wood-line3: rgba(100,62,28,0.15);
+    }
+    body[data-theme='snow'] {
+      --c-bg: #0a1728;
+      --c-text: hsl(210 20% 88%);
+      --c-text-bright: hsl(205 25% 88%);
+      --c-text-dim: hsl(210 12% 52%);
+      --c-text-faint: hsl(210 12% 38%);
+      --c-accent: hsl(190 70% 55%);
+      --c-accent-soft: hsl(195 65% 62%);
+      --c-danger: hsl(350 70% 52%);
+      --c-danger-deep: hsl(350 75% 46%);
+      --c-danger-shadow: rgba(220,60,90,0.3);
+      --c-success: hsl(160 55% 52%);
+      --c-ice: hsl(200 70% 70%);
+      --c-border: hsl(210 30% 18%);
+      --c-border-soft: hsl(210 30% 12%);
+      --c-input-bg: hsl(210 28% 10%);
+      --c-panel-bg: rgba(8,14,24,0.72);
+      --c-panel-strong: rgba(10,18,30,0.92);
+      --c-surface: hsl(210 20% 16%);
+      --c-panel-border: rgba(100,140,180,0.28);
+      --panel-tint: rgba(36,44,56,0.64); --panel-stitch: rgba(185,215,255,0.20); --panel-brass-rivet: transparent; --oak-grain: transparent;
+      --c-dust: rgba(210,235,255,0.5);
+      --c-glow-top: hsla(210,60%,60%,0.10);
+      --c-glow-top2: hsla(210,70%,70%,0.08);
+      --c-glow-bottom: hsla(215,50%,40%,0.07);
+      --c-glow-side: hsla(210,40%,50%,0.04);
+      --c-vignette: hsla(220,50%,4%,0.5);
+      --c-smoke1: hsla(210,40%,60%,0.20);
+      --c-smoke2: hsla(215,30%,45%,0.16);
+      --c-candle1: rgba(170,215,255,0.12);
+      --c-candle2: rgba(150,200,255,0.09);
+      --c-wood-line1: rgba(80,110,140,0.14);
+      --c-wood-line2: rgba(60,90,120,0.18);
+      --c-wood-line3: rgba(100,130,160,0.12);
+    }
+    body[data-theme='desert'] {
+      --c-bg: #2b1a0a;
+      --c-text: hsl(38 25% 88%);
+      --c-text-bright: hsl(40 30% 86%);
+      --c-text-dim: hsl(35 12% 52%);
+      --c-text-faint: hsl(35 12% 38%);
+      --c-accent: hsl(36 90% 60%);
+      --c-accent-soft: hsl(32 95% 62%);
+      --c-danger: hsl(10 75% 48%);
+      --c-danger-deep: hsl(10 80% 44%);
+      --c-danger-shadow: rgba(200,80,30,0.3);
+      --c-success: hsl(100 45% 52%);
+      --c-ice: hsl(200 70% 70%);
+      --c-border: hsl(30 25% 18%);
+      --c-border-soft: hsl(30 25% 12%);
+      --c-input-bg: hsl(32 22% 9%);
+      --c-panel-bg: rgba(26,16,8,0.72);
+      --c-panel-strong: rgba(32,20,10,0.92);
+      --c-surface: hsl(35 18% 16%);
+      --c-panel-border: rgba(150,105,50,0.32);
+      --panel-tint: rgba(58,46,32,0.64); --panel-stitch: rgba(255,225,170,0.20); --panel-brass-rivet: transparent; --oak-grain: transparent;
+      --c-dust: rgba(255,220,170,0.55);
+      --c-glow-top: hsla(40,70%,45%,0.12);
+      --c-glow-top2: hsla(45,80%,50%,0.10);
+      --c-glow-bottom: hsla(35,55%,35%,0.08);
+      --c-glow-side: hsla(40,45%,40%,0.05);
+      --c-vignette: hsla(30,50%,6%,0.45);
+      --c-smoke1: hsla(40,40%,45%,0.22);
+      --c-smoke2: hsla(38,30%,35%,0.18);
+      --c-candle1: rgba(255,195,90,0.16);
+      --c-candle2: rgba(255,170,60,0.12);
+      --c-wood-line1: rgba(120,85,40,0.18);
+      --c-wood-line2: rgba(95,65,28,0.22);
+      --c-wood-line3: rgba(135,95,45,0.15);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      /* 深色木质底色 */
+      background: var(--c-bg);
+      color: var(--c-text);
+      min-height: 100vh;
+      min-height: 100svh; /* v141：锚定小视口——地址栏伸缩时内容不再整体位移 */
+      overflow-x: hidden;
+    }
+    /* 全局木质纹理层 */
+    .wood-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        /* 木纹细线 - 水平方向，间距不一模拟自然纹理 */
+        repeating-linear-gradient(
+          92deg,
+          transparent 0px,
+          transparent 3px,
+          var(--c-wood-line1) 3px,
+          var(--c-wood-line1) 4px,
+          transparent 4px,
+          transparent 11px,
+          var(--c-wood-line2) 11px,
+          var(--c-wood-line2) 12px,
+          transparent 12px,
+          transparent 22px,
+          var(--c-wood-line3) 22px,
+          rgba(100,62,28,0.15) 23px,
+          transparent 23px,
+          transparent 37px,
+          rgba(80,48,20,0.2) 37px,
+          rgba(80,48,20,0.2) 38px,
+          transparent 38px,
+          transparent 53px,
+          rgba(60,35,15,0.25) 53px,
+          rgba(60,35,15,0.25) 55px,
+          transparent 55px,
+          transparent 72px,
+          rgba(95,58,25,0.16) 72px,
+          rgba(95,58,25,0.16) 73px,
+          transparent 73px,
+          transparent 91px,
+          rgba(75,44,18,0.22) 91px,
+          rgba(75,44,18,0.22) 93px,
+          transparent 93px,
+          transparent 115px,
+          rgba(85,52,22,0.18) 115px,
+          rgba(85,52,22,0.18) 116px
+        ),
+        /* 木纹粗线 - 年轮感 */
+        repeating-linear-gradient(
+          91deg,
+          transparent 0px,
+          transparent 28px,
+          rgba(50,30,12,0.35) 28px,
+          rgba(50,30,12,0.35) 31px,
+          transparent 31px,
+          transparent 65px,
+          rgba(55,32,14,0.3) 65px,
+          rgba(55,32,14,0.3) 67px,
+          transparent 67px,
+          transparent 110px,
+          rgba(45,28,10,0.32) 110px,
+          rgba(45,28,10,0.32) 113px,
+          transparent 113px,
+          transparent 160px,
+          rgba(60,36,16,0.28) 160px,
+          rgba(60,36,16,0.28) 162px,
+          transparent 162px,
+          transparent 210px,
+          rgba(50,30,12,0.34) 210px,
+          rgba(50,30,12,0.34) 214px
+        ),
+        /* 木节 - 随机分布 */
+        radial-gradient(ellipse 80px 50px at 20% 30%, rgba(40,24,10,0.4) 0%, rgba(40,24,10,0.15) 40%, transparent 70%),
+        radial-gradient(ellipse 60px 35px at 75% 65%, rgba(45,26,10,0.35) 0%, rgba(45,26,10,0.12) 45%, transparent 65%),
+        radial-gradient(ellipse 100px 55px at 50% 85%, rgba(38,22,8,0.3) 0%, rgba(38,22,8,0.1) 50%, transparent 70%),
+        radial-gradient(ellipse 70px 40px at 88% 15%, rgba(42,25,10,0.35) 0%, rgba(42,25,10,0.1) 40%, transparent 60%),
+        /* 基础木色渐变 - 温暖的深棕色 */
+        linear-gradient(
+          175deg,
+          #261709 0%,
+          #21140a 15%,
+          #1c1107 30%,
+          #24160b 45%,
+          #1a0f06 60%,
+          #20130a 75%,
+          #180e07 90%,
+          #25170c 100%
+        );
+    }
+    /* 木质表面光泽层 */
+    .wood-sheen {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        /* 扇形光束从顶部中央射下 */
+        conic-gradient(from 270deg at 50% -5%, 
+          transparent 38deg,
+          rgba(255,200,80,0.04) 42deg,
+          rgba(255,190,60,0.12) 48deg,
+          rgba(255,180,50,0.18) 50deg,
+          rgba(255,185,55,0.22) 52deg,
+          rgba(255,180,50,0.18) 54deg,
+          rgba(255,190,60,0.12) 56deg,
+          rgba(255,200,80,0.04) 62deg,
+          transparent 66deg
+        ),
+        /* 光束内的柔和光晕 */
+        radial-gradient(ellipse 320px 500px at 50% 15%, rgba(255,200,80,0.08) 0%, rgba(255,180,50,0.03) 50%, transparent 80%),
+        /* 原有的木质光泽 */
+        radial-gradient(ellipse at 30% 20%, rgba(180,140,80,0.04) 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 70%, rgba(160,120,60,0.02) 0%, transparent 40%),
+        linear-gradient(180deg, rgba(255,220,160,0.02) 0%, transparent 30%, transparent 70%, rgba(0,0,0,0.2) 100%);
+    }
+    /* v102 背景 3D 倾斜：引擎活动期挂载（will-change 提升合成层，静止即摘） */
+    .bg3d { will-change: transform; }
+    #root { min-height: 100vh; min-height: 100svh; } /* v141 */
 
-  header { text-align: center; padding: 44px 0 22px; }
-  .tag { display: inline-block; border: 1px solid var(--accent); color: var(--accent);
-    border-radius: 999px; padding: 2px 14px; font-size: 12px; letter-spacing: .3em; margin-bottom: 16px; }
-  h1 { font-family: var(--font-title); font-weight: bold; font-size: clamp(2.5rem, 9vw, 4rem); line-height: 1.2;
-    letter-spacing: .02em; color: var(--bright); text-shadow: 0 0 40px rgba(212,162,78,.35); }
-  .sub { color: var(--dim); font-size: 14px; margin: 12px auto 0; max-width: 600px; line-height: 1.7; }
-  .sub b { color: var(--bright); font-weight: 600; }
-  .cta { display: flex; gap: 12px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+    @keyframes modal-pop {
+      0% { opacity:0; transform:scale(0.9) translateY(10px); }
+      100% { opacity:1; transform:scale(1) translateY(0); }
+    }
+    @keyframes fade-in { from { opacity:0 } to { opacity:1 } }
+    @keyframes emote-pop { 0% { transform: scale(0.4) translateY(6px); opacity: 0 } 60% { transform: scale(1.12) translateY(0); opacity: 1 } 100% { transform: scale(1); opacity: 1 } }
+    @keyframes slide-up { from { opacity:0; transform:translateY(20px) } to { opacity:1; transform:translateY(0) } }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
-    border-radius: 0.75rem; padding: 10px 26px; font-size: 14px; font-weight: 600; line-height: 1.4;
-    border: 1px solid var(--border-soft); cursor: pointer; white-space: nowrap; transition: all .2s;
-    font-family: inherit; color: var(--text); background: transparent; }
-  .btn-primary {
-    background: repeating-linear-gradient(93deg, rgba(255,240,200,0.10) 0px, rgba(255,240,200,0.10) 1px, transparent 1px, transparent 3px, rgba(45,22,5,0.09) 3px, rgba(45,22,5,0.09) 4px, transparent 4px, transparent 7px),
-      radial-gradient(ellipse 60% 40% at 78% 22%, rgba(40,20,5,0.18), transparent 60%),
-      radial-gradient(ellipse 50% 36% at 14% 82%, rgba(40,20,5,0.14), transparent 55%),
-      linear-gradient(160deg, #e9c877 0%, #b08d57 38%, #8a6a3a 55%, #c9a46a 78%, #b08d57 100%);
-    color: #2e2110; font-weight: 700; border-color: #6b5230;
-    text-shadow: 0 1px 0 rgba(255,235,190,0.35);
-    box-shadow: inset 0 1px 0 rgba(255,240,200,0.65), inset 0 -2px 3px rgba(60,35,10,0.45), 0 4px 12px rgba(60,40,15,0.5); }
-  .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
-  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
-  .btn-outline { border: 1px solid var(--border); }
-  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    /* ── 仪式感入场动画 ── */
+    @keyframes enter-subtitle {
+      0% { opacity:0; transform:translateY(12px); letter-spacing:0.5em; filter:blur(4px); }
+      100% { opacity:1; transform:translateY(0); letter-spacing:0.3em; filter:blur(0); }
+    }
+    @keyframes enter-title {
+      0% { opacity:0; transform:scale(0.6) translateY(30px); filter:blur(8px); }
+      60% { opacity:1; transform:scale(1.04) translateY(-3px); filter:blur(0); }
+      100% { opacity:1; transform:scale(1) translateY(0); filter:blur(0); }
+    }
+    @keyframes enter-en-title {
+      0% { opacity:0; letter-spacing:0.5em; }
+      100% { opacity:0.48; letter-spacing:0.2em; }
+    }
+    @keyframes enter-divider {
+      0% { width:0; opacity:0; }
+      50% { opacity:1; }
+      100% { width:64px; opacity:0.6; }
+    }
+    @keyframes enter-rise {
+      0% { opacity:0; transform:translateY(40px); }
+      100% { opacity:1; transform:translateY(0); }
+    }
+    @keyframes enter-fade {
+      0% { opacity:0; }
+      100% { opacity:1; }
+    }
+    @keyframes skill-banner {
+      0% { opacity: 0; transform: translate(-50%, -16px) }
+      12%, 80% { opacity: 1; transform: translate(-50%, 0) }
+      100% { opacity: 0; transform: translate(-50%, -8px) }
+    }
+    /* ── 终局演出 ── */
+    .finale-title { display: flex; justify-content: center; gap: 0.35em; margin: 4px 0 10px }
+    .finale-title > span {
+      display: inline-block;
+      font-family: var(--font-title);
+      font-weight: bold; font-size: 44px; line-height: 1.15;
+      opacity: 0;
+      animation: finale-char 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+                 finale-pulse 2.4s ease-in-out 1.2s infinite;
+      animation-delay: var(--d), 1.2s;
+      will-change: transform, opacity;
+    }
+    .finale-win > span { color: var(--c-accent); text-shadow: 0 0 24px color-mix(in hsl, var(--c-accent) 55%, transparent) }
+    .finale-lose > span { color: var(--c-danger-deep); text-shadow: 0 0 22px color-mix(in hsl, var(--c-danger-deep) 50%, transparent) }
+    .finale-draw > span { color: var(--c-accent) }
+    @keyframes finale-char {
+      0% { opacity: 0; transform: translateY(26px) scale(1.45); filter: blur(10px) }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0) }
+    }
+    @keyframes finale-pulse {
+      0%, 100% { filter: brightness(1) }
+      50% { filter: brightness(1.22) }
+    }
+    .finale-burst {
+      position: absolute; left: 50%; top: 34%; width: 46vmin; height: 46vmin;
+      border-radius: 50%; pointer-events: none;
+      transform: translate(-50%, -50%) scale(0); opacity: 0;
+      animation: finale-burst 1.1s ease-out 0.15s forwards;
+      will-change: transform, opacity;
+    }
+    .finale-victory-bg .finale-burst { background: radial-gradient(circle, color-mix(in hsl, var(--c-accent) 32%, transparent) 0%, transparent 68%) }
+    .finale-lose-bg .finale-burst { background: radial-gradient(circle, color-mix(in hsl, var(--c-danger-deep) 26%, transparent) 0%, transparent 68%); animation-duration: 1.5s }
+    @keyframes finale-burst {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0 }
+      35% { opacity: 1 }
+      100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0 }
+    }
+    .finale-victory-bg { animation: finale-vignette-win 0.9s ease-out 0.3s forwards }
+    .finale-lose-bg { animation: finale-vignette-lose 1.3s ease-out forwards }
+    @keyframes finale-vignette-win {
+      0% { background: transparent }
+      100% { background: radial-gradient(ellipse at center, transparent 38%, color-mix(in hsl, var(--c-accent) 14%, transparent) 100%) }
+    }
+    @keyframes finale-vignette-lose {
+      0% { background: transparent }
+      100% { background: radial-gradient(ellipse at center, transparent 30%, color-mix(in hsl, var(--c-danger-deep) 24%, transparent) 100%) }
+    }
+    .finale-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
+    .finale-confetti > i {
+      position: absolute; top: -4vh; width: 7px; height: 11px; border-radius: 1.5px;
+      opacity: 0; animation: finale-fall 2.8s linear var(--d) infinite;
+      will-change: transform;
+    }
+    .finale-lose-bg .finale-confetti > i { animation-duration: 4.2s; opacity: 0.55 }
+    @keyframes finale-fall {
+      0% { opacity: 0; transform: translate(0, -6vh) rotate(0deg) }
+      8% { opacity: 1 }
+      100% { opacity: 0.75; transform: translate(var(--sway), 112vh) rotate(var(--rot)) }
+    }
+    .finale-card {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 8px 18px; border-radius: 12px; margin-top: 2px;
+      background: color-mix(in hsl, var(--c-panel-bg) 70%, transparent);
+      border: 1px solid var(--c-border-soft);
+      opacity: 0; animation: finale-card-in 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) 0.9s forwards;
+      will-change: transform, opacity;
+    }
+    @keyframes finale-card-in {
+      0% { opacity: 0; transform: translateY(14px) scale(0.85) }
+      100% { opacity: 1; transform: translateY(0) scale(1) }
+    }
+    .stat-bar-grow { animation: stat-bar-grow 0.7s cubic-bezier(0.34, 1.2, 0.64, 1) both; animation-delay: var(--d, 0.55s); transform-origin: bottom; will-change: transform }
+    @keyframes stat-bar-grow { from { transform: scaleY(0) } to { transform: scaleY(1) } }
+    @keyframes enter-slide-right {
+      0% { opacity:0; transform:translateX(-30px); }
+      100% { opacity:1; transform:translateX(0); }
+    }
+    @keyframes enter-glow-pulse {
+      0%,100% { text-shadow: 0 0 0 transparent; }
+      50% { text-shadow: 0 0 30px rgba(180,30,30,0.4), 0 0 60px rgba(200,160,50,0.2); }
+    }
+    .no-enter-anim, .no-enter-anim * {
+      animation: none !important;
+      opacity: 1 !important;
+    }
+    .menu-fast, .menu-fast * {
+      animation-duration: .12s !important;
+      animation-delay: 0s !important;
+    }
+    @keyframes fade-out { to { opacity: 0 } }
+    @keyframes slide-down-out { to { opacity: 0; transform: translateY(12px) } }
+    .overlay.overlay-exit { animation: fade-out .25s ease forwards; pointer-events: none; } /* 双类压过 .overlay 的 fade-in */
+    .panel.panel-exit { animation: slide-down-out .25s ease forwards; } /* 双类压过 .animate-slide-up */
+    /* v127b：闪烁整改二轮——位移脉冲即"左右晃动"，只留极轻呼吸 */
+    @keyframes hint-breath {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.8; }
+    }
+    .no-enter-anim .menu-divider {
+      width: 64px !important;
+      opacity: 0.6 !important;
+    }
+    @keyframes enter-settings {
+      0% { opacity:0; transform:rotate(-90deg) scale(0.5); }
+      100% { opacity:1; transform:rotate(0) scale(1); }
+    }
+    @keyframes pulse-glow {
+      0%,100% { box-shadow: 0 0 8px rgba(180,30,30,0.3) }
+      50% { box-shadow: 0 0 20px rgba(180,30,30,0.6) }
+    }
+    @keyframes frenzy-pulse {
+      0%,100% { opacity: 0; }
+      50% { opacity: 0.18; }
+    }
+    @keyframes frenzy-shake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+    .frenzy-overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 5;
+      background: radial-gradient(ellipse at center, transparent 25%, rgba(180,20,20,0.3) 100%);
+      animation: frenzy-pulse 1.2s ease-in-out infinite;
+    }
+    .frenzy-badge {
+      background: linear-gradient(135deg, #dc2626, #7f1d1d);
+      color: #fef2f2; font-weight: bold; font-size: 10px;
+      padding: 2px 8px; border-radius: 4px;
+      box-shadow: 0 0 12px rgba(220,38,38,0.7);
+      animation: frenzy-shake 0.3s ease-in-out infinite;
+      letter-spacing: 1px;
+    }
+    @keyframes card-deal {
+      from { opacity:0; transform:translateY(-60px) scale(0.5) }
+      70% { opacity:1; transform:translateY(4px) scale(1.05) }
+      to { opacity:1; transform:translateY(0) scale(1) }
+    }
+    /* ── 氛围层 + 动效升级 ─────────────────────────────── */
+    @keyframes candle-sway {
+      0%, 100% { opacity:.5; transform:scale(1) translate(0,0) }
+      25% { opacity:.72; transform:scale(1.07) translate(6px,-5px) }
+      50% { opacity:.45; transform:scale(0.96) translate(-5px,4px) }
+      75% { opacity:.68; transform:scale(1.04) translate(4px,6px) }
+    }
+    .ambient-candle {
+      position:absolute; border-radius:50%; pointer-events:none;
+      filter:blur(32px); animation:candle-sway 7s ease-in-out infinite;
+    }
+    @keyframes dust-float {
+      0% { transform:translate(0,0); opacity:0 }
+      12% { opacity:.55 } 88% { opacity:.35 }
+      100% { transform:translate(26px,-130px); opacity:0 }
+    }
+    .ambient-dust {
+      position:absolute; width:3px; height:3px; border-radius:50%;
+      background:var(--c-dust); pointer-events:none;
+      animation:dust-float linear infinite;
+    }
+    /* v105 超近景大飘絮：比尘埃大一圈、飘得更快更远（近景视差），低透明近焦失焦感 */
+    @keyframes float-drift {
+      0% { transform:translate(0,0); opacity:0 }
+      15% { opacity:.35 } 85% { opacity:.20 }
+      100% { transform:translate(48px,-190px); opacity:0 }
+    }
+    .ambient-float {
+      position:absolute; border-radius:50%; pointer-events:none;
+      background:var(--c-dust);
+      animation:float-drift linear infinite;
+    }
+    /* 主题专属粒子：雪花（下落+摇摆） / 光斑（上飘+闪烁） */
+    @keyframes snow-fall {
+      0% { transform:translate(0,-4vh); opacity:0 }
+      8% { opacity:.85 }
+      50% { transform:translate(22px,45vh); opacity:.7 }
+      92% { opacity:.4 }
+      100% { transform:translate(-12px,98vh); opacity:0 }
+    }
+    .ambient-snow {
+      position:absolute; border-radius:50%; pointer-events:none;
+      background:radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(210,235,255,0.75) 45%, transparent 70%);
+      box-shadow:0 0 4px rgba(210,235,255,0.5);
+      animation:snow-fall linear infinite;
+    }
+    @keyframes ember-float {
+      0% { transform:translate(0,0) scale(1); opacity:0 }
+      15% { opacity:.5 }
+      40% { transform:translate(-14px,-38vh) scale(1.15); opacity:.32 }
+      70% { transform:translate(10px,-70vh) scale(0.95); opacity:.42 }
+      90% { opacity:.15 }
+      100% { transform:translate(-6px,-96vh) scale(0.8); opacity:0 }
+    }
+    .ambient-ember {
+      position:absolute; border-radius:50%; pointer-events:none;
+      background:radial-gradient(circle, rgba(255,200,110,0.6) 0%, rgba(255,170,60,0.25) 50%, transparent 72%);
+      filter:blur(1px);
+      animation:ember-float linear infinite;
+    }
+    /* 系统级降动效：弱动效偏好下停氛围层、压过渡（入场动画压为瞬时完成，不白屏） */
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-candle, .ambient-dust, .ambient-snow, .ambient-ember, .ambient-float { display: none !important; }
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-delay: 0s !important;
+        transition-duration: .01ms !important;
+      }
+    }
+    /* 标题字体：霞鹜文楷子集（352字，75KB）+ v129 补充子集（门户格 3 字，1.2KB） */
+    @font-face {
+      font-family: 'LXGWTITLE';
+      src: url('assets/fonts/title.woff2') format('woff2');
+      font-weight: 500; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'LXGWTITLE';
+      src: url('assets/fonts/title-extra.woff2') format('woff2');
+      unicode-range: U+95E8, U+6237, U+683C; /* 门 户 格 */
+      font-weight: 500; font-style: normal; font-display: swap;
+    }
+    :root { --font-title: 'LXGWTITLE', 'Noto Serif SC', serif; }
+    /* v109：读屏专用视觉隐藏（aria-live 播报区） */
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    /* mod 卡箔金：transform 合成层扫光（零 paint，不阻塞主线程） */
+    .foil-angel, .foil-demon {
+      position: absolute; inset: 0; border-radius: 6px; pointer-events: none; overflow: hidden;
+    }
+    .foil-angel::before, .foil-demon::before {
+      content: ''; position: absolute; top: -20%; bottom: -20%; left: -80%; width: 55%;
+      background: linear-gradient(105deg, transparent 0%, var(--foil-c1) 42%, var(--foil-c2) 50%, var(--foil-c1) 58%, transparent 100%);
+      animation: foil-sweep 4.5s linear infinite;
+      animation-delay: var(--foil-delay, 0s);
+      will-change: transform;
+    }
+    .foil-angel { --foil-c1: rgba(140,225,255,0.30); --foil-c2: rgba(230,250,255,0.55) }
+    .foil-demon { --foil-c1: rgba(255,170,80,0.30); --foil-c2: rgba(255,230,180,0.50) }
+    @keyframes foil-sweep {
+      0% { transform: translateX(-130%) skewX(-18deg) }
+      100% { transform: translateX(520%) skewX(-18deg) }
+    }
+    /* 主题专属卡背 */
+    .card-back {
+      background-image:
+        linear-gradient(135deg, rgba(180,30,30,0.15) 0%, transparent 40%, rgba(200,160,50,0.1) 100%),
+        repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(180,30,30,0.06) 4px, rgba(180,30,30,0.06) 5px);
+      border: 1px solid rgba(180,30,30,0.35);
+    }
+    .card-back::after {
+      content: '';
+      position: absolute; inset: 0; border-radius: inherit;
+      background: radial-gradient(circle at 50% 50%, rgba(200,160,50,0.14) 0%, transparent 38%);
+      pointer-events: none;
+    }
+    body[data-theme='snow'] .card-back {
+      background-image:
+        linear-gradient(160deg, rgba(120,180,230,0.16) 0%, transparent 45%, rgba(190,225,255,0.12) 100%),
+        repeating-linear-gradient(-45deg, transparent, transparent 3px, rgba(140,195,240,0.09) 3px, rgba(140,195,240,0.09) 4px, transparent 4px, transparent 7px, rgba(120,180,230,0.07) 7px, rgba(120,180,230,0.07) 8px);
+      border-color: rgba(140,195,240,0.4);
+    }
+    body[data-theme='snow'] .card-back::after {
+      background: radial-gradient(circle at 50% 50%, rgba(190,225,255,0.18) 0%, transparent 40%);
+    }
+    body[data-theme='desert'] .card-back {
+      background-image:
+        linear-gradient(135deg, rgba(220,160,50,0.18) 0%, transparent 42%, rgba(255,200,90,0.14) 100%),
+        repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(220,160,50,0.10) 5px, rgba(220,160,50,0.10) 6px, transparent 6px, transparent 10px, rgba(200,130,30,0.08) 10px, rgba(200,130,30,0.08) 11px);
+      border-color: rgba(220,160,50,0.42);
+    }
+    body[data-theme='desert'] .card-back::after {
+      background: radial-gradient(circle at 50% 50%, rgba(255,200,90,0.20) 0%, transparent 40%);
+    }
+    @keyframes card-sweep {
+      to { transform: translate(calc(-50% - 240px), 170px) rotate(-36deg); opacity:0 }
+    }
+    .animate-card-sweep { animation: card-sweep .55s ease-in forwards; pointer-events:none }
+    @keyframes num-pop {
+      0% { transform:scale(1.55); color:var(--c-accent) }
+      100% { transform:scale(1) }
+    }
+    .num-pop { display:inline-block; animation: num-pop .3s ease forwards }
+    /* 微交互：按钮统一位移反馈 */
+    .btn:hover:not(:disabled) { transform: translateY(-1px) }
+    .btn:active:not(:disabled) { transform: translateY(1px) scale(0.99) }
+    .deal-card-fly {
+      animation: deal-fly 0.38s cubic-bezier(0.22,0.61,0.36,1) forwards;
+      will-change: transform, opacity;
+    }
+    @keyframes deal-fly {
+      0% { transform: translate(0,0) scale(0.45) rotate(0deg); opacity:0; }
+      12% { opacity:1; }
+      100% { transform: translate(calc(var(--dtx) + var(--dox)),calc(var(--dty) + var(--doy))) scale(1) rotate(var(--drot)); opacity:1; }
+    }
+    .deal-card-land {
+      animation: deal-land 0.18s ease forwards;
+    }
+    @keyframes deal-land {
+      0% { filter:brightness(1.3); }
+      100% { filter:brightness(1); }
+    }
+    .deal-deck-pulse {
+      animation: deal-deck-pulse 0.15s ease;
+    }
+    @keyframes deal-deck-pulse {
+      0% { transform:translate(-50%,-50%) scale(1); }
+      50% { transform:translate(-50%,-50%) scale(0.92); }
+      100% { transform:translate(-50%,-50%) scale(1); }
+    }
+    @keyframes shake {
+      0%,100% { transform:translateX(0) }
+      25% { transform:translateX(-5px) }
+      75% { transform:translateX(5px) }
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1 }
+      50% { opacity: 0.6 }
+    }
+    @keyframes smoke-drift {
+      0%,100% { transform:translateX(0) translateY(0); opacity:0.04 }
+      50% { transform:translateX(30px) translateY(-20px); opacity:0.02 }
+    }
+    @keyframes spin { to { transform:rotate(360deg) } }
 
-  section { padding: 22px 0 4px; }
-  h2 { font-size: 18px; color: var(--bright); margin-bottom: 12px; text-align: center; letter-spacing: .08em; }
-  .panel { position: relative; border-radius: 0.75rem;
-    background: linear-gradient(var(--tint), var(--tint)), url('./leather.webp'), radial-gradient(ellipse at 30% 12%, rgba(122,90,64,0.16), transparent 55%), var(--panel);
-    background-size: auto, 256px 256px, auto, auto;
-    border: 1.5px solid var(--border); }
-  .panel::before { content: ''; position: absolute; inset: 5px; border-radius: calc(0.75rem - 4px); pointer-events: none; border: 1px dashed var(--stitch); box-shadow: 0 1px 0 rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,230,180,0.10); }
-  .panel::after { content: ''; position: absolute; inset: 0; border-radius: 0.75rem; pointer-events: none;
-    background:
-      radial-gradient(circle 4px at 8.4px 10.2px, rgba(0,0,0,0.4) 2px, transparent 2.8px),
-      radial-gradient(circle 4px at calc(100% - 9.6px) 10.2px, rgba(0,0,0,0.4) 2px, transparent 2.8px),
-      radial-gradient(circle 4px at 8.4px calc(100% - 7.8px), rgba(0,0,0,0.4) 2px, transparent 2.8px),
-      radial-gradient(circle 4px at calc(100% - 9.6px) calc(100% - 7.8px), rgba(0,0,0,0.4) 2px, transparent 2.8px),
-      radial-gradient(circle 3px at 9px 9px, var(--rivet) 2.2px, transparent 3px),
-      radial-gradient(circle 3px at calc(100% - 9px) 9px, var(--rivet) 2.2px, transparent 3px),
-      radial-gradient(circle 3px at 9px calc(100% - 8.6px), var(--rivet) 2.2px, transparent 3px),
-      radial-gradient(circle 3px at calc(100% - 9px) calc(100% - 8.6px), var(--rivet) 2.2px, transparent 3px); }
+    @keyframes muzzle-flash {
+      0% { opacity: 0; transform: scale(0.3) }
+      15% { opacity: 1; transform: scale(1.8) }
+      40% { opacity: 0.8; transform: scale(2.2) }
+      100% { opacity: 0; transform: scale(3) }
+    }
+    @keyframes blood-spray {
+      0% { opacity: 0; transform: scale(0.5) }
+      30% { opacity: 0.9; transform: scale(1) }
+      100% { opacity: 0; transform: scale(1.5) translateY(20px) }
+    }
+    @keyframes screen-shake {
+      0%,100% { transform: translate(0,0) }
+      10% { transform: translate(-8px,4px) }
+      20% { transform: translate(6px,-6px) }
+      30% { transform: translate(-4px,8px) }
+      40% { transform: translate(8px,-2px) }
+      50% { transform: translate(-6px,-4px) }
+      60% { transform: translate(4px,6px) }
+      70% { transform: translate(-2px,-8px) }
+      80% { transform: translate(6px,2px) }
+      90% { transform: translate(-4px,4px) }
+    }
+    @keyframes safe-sigh {
+      0% { opacity: 0; transform: scale(0.8) }
+      30% { opacity: 1; transform: scale(1.1) }
+      100% { opacity: 0; transform: scale(1) translateY(-20px) }
+    }
+    @keyframes click-mark {
+      0% { opacity: 0; transform: scale(0) rotate(-30deg) }
+      40% { opacity: 1; transform: scale(1.2) rotate(0deg) }
+      100% { opacity: 0.6; transform: scale(1) rotate(0deg) }
+    }
+    @keyframes red-pulse {
+      0%,100% { opacity: 0 }
+      50% { opacity: 0.3 }
+    }
+    @keyframes bullet-trail {
+      0% { width: 0; opacity: 1 }
+      60% { width: 80px; opacity: 1 }
+      100% { width: 120px; opacity: 0 }
+    }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .card { padding: 14px 16px 13px; }
-  .ico { line-height: 1.2; margin-bottom: 6px; color: var(--accent); }
-  .ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
-  .btn svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
-  .card h3 { font-size: 14px; color: var(--bright); margin-bottom: 4px; letter-spacing: .02em; }
-  .card p { font-size: 12px; color: var(--dim); line-height: 1.6; }
+    .roulette-shake { animation: screen-shake 0.5s ease }
 
-  .flow { max-width: 560px; margin: 0 auto; padding: 12px 20px 10px; }
-  .step { display: flex; gap: 12px; padding: 8px 0; align-items: flex-start; }
-  .step + .step { border-top: 1px solid rgba(58,47,40,0.6); }
-  .step .n { flex-shrink: 0; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; border: 1px solid var(--accent);
-    color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
-  .step b { color: var(--text); font-size: 14px; font-weight: 600; }
-  .step p { font-size: 12px; color: var(--dim); line-height: 1.6; }
+    .animate-fade-in { animation: fade-in 0.5s ease forwards }
+    .animate-slide-up { animation: slide-up 0.4s ease forwards }
+    .animate-card-deal { animation: card-deal 0.4s ease forwards }
+    .animate-shake { animation: shake 0.3s ease }
 
-  .quote { text-align: center; padding: 24px 20px; border-top: 1px solid #2b2115; border-bottom: 1px solid #2b2115; margin: 20px 0; }
-  .quote p { font-size: 16px; color: var(--text); font-style: italic; }
-  .quote span { color: var(--dim); font-size: 12px; }
+    .game-card {
+      width: 60px; height: 88px; border-radius: 8px;
+      cursor: pointer; transition: all 0.2s;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      user-select: none; position: relative;
+      opacity: 0.85;
+    }
+    .game-card:hover:not(.disabled) { transform: translateY(-12px); box-shadow: 0 8px 20px rgba(0,0,0,0.5); z-index: 99 !important }
+    .game-card.selected { transform: translateY(-16px); box-shadow: 0 0 0 2px var(--c-danger), 0 8px 20px rgba(180,30,30,0.4); z-index: 99 !important }
+    .game-card.disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none }
+    @media (max-width: 640px) { .game-card { width: 48px; height: 70px } }
 
-  .survey { max-width: 600px; margin: 0 auto; padding: 16px 20px 18px; }
-  .survey p.intro { text-align: center; font-size: 12px; color: var(--dim); margin-bottom: 10px; }
-  .sv-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
-  .sv-row + .sv-row { border-top: 1px solid rgba(58,47,40,0.5); }
-  .sv-row label { font-size: 14px; color: var(--text); flex-shrink: 0; }
-  .sv-row .hint { font-size: 10px; color: var(--faint); margin-left: 6px; }
-  .stars { display: flex; gap: 2px; }
-  .star { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: none; border: 0; cursor: pointer; padding: 0; }
-  .star svg { width: 24px; height: 24px; fill: transparent; stroke: var(--faint); stroke-width: 1.4; stroke-linejoin: round; transition: all .12s; }
-  .star:hover svg { stroke: var(--bright); transform: scale(1.12); }
-  .star.on svg { fill: var(--bright); stroke: var(--accent); }
-  .sv-num { font-size: 12px; color: var(--dim); min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
-  .survey textarea { width: 100%; min-height: 58px; resize: vertical; margin-top: 10px; padding: 8px 10px;
-    background: hsl(0 15% 7%); border: 1px solid var(--border); border-radius: 0.5rem; color: var(--text);
-    font-size: 13px; font-family: inherit; line-height: 1.6; outline: none; }
-  .survey textarea:focus { border-color: var(--accent); }
-  .survey textarea::placeholder { color: var(--faint); }
-  .sv-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
-  .sv-note { font-size: 12px; color: var(--dim); flex: 1 1 200px; }
-  .sv-preview { display: none; width: 100%; margin-top: 10px; padding: 8px 10px; background: hsl(0 15% 7%); border: 1px dashed var(--accent); border-radius: 0.5rem; color: var(--text); font-size: 12px; white-space: pre-wrap; user-select: all; }
-  .sv-preview.show { display: block; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+      padding: 0.625rem 1.25rem; border-radius: 0.75rem;
+      font-weight: 600; font-size: 0.875rem;
+      border: 1px solid var(--c-border-soft); cursor: pointer; transition: all 0.2s; white-space: nowrap; /* v88：信息块卡片化——全部按钮统一带边框 */
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed }
+    .btn-primary { background: repeating-linear-gradient(93deg, rgba(255,240,200,0.10) 0px, rgba(255,240,200,0.10) 1px, transparent 1px, transparent 3px, rgba(45,22,5,0.09) 3px, rgba(45,22,5,0.09) 4px, transparent 4px, transparent 7px), radial-gradient(ellipse 60% 40% at 78% 22%, rgba(40,20,5,0.18), transparent 60%), radial-gradient(ellipse 50% 36% at 14% 82%, rgba(40,20,5,0.14), transparent 55%), linear-gradient(160deg, var(--c-accent-bright) 0%, var(--c-accent) 38%, #8a6a3a 55%, var(--c-accent-soft) 78%, var(--c-accent) 100%); color: #2e2110; font-weight: 700; border-color: #6b5230; text-shadow: 0 1px 0 rgba(255,235,190,0.35); box-shadow: inset 0 1px 0 rgba(255,240,200,0.65), inset 0 -2px 3px rgba(60,35,10,0.45), 0 4px 12px rgba(60,40,15,0.5) }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.1) }
+    .btn-outline { background: transparent; color: var(--c-text); border: 1px solid var(--c-border) }
+    .btn-outline:hover:not(:disabled) { border-color: var(--c-accent); color: var(--c-accent) }
+    .btn-ghost { background: transparent; color: var(--c-text-dim) }
+    .btn-ghost:hover:not(:disabled) { color: var(--c-text) }
+    .btn-danger { background: var(--c-danger-deep); color: white }
+    .btn-lg { height: 3.5rem; font-size: 1rem; padding: 0 1.5rem }
+    .btn-sm { height: 2rem; font-size: 0.75rem; padding: 0 0.75rem }
 
-  .about { font-size: 13px; color: var(--dim); max-width: 660px; margin: 0 auto; text-align: center; padding: 18px 0 6px; }
-  .about b { color: var(--text); }
-  footer { text-align: center; padding: 18px 0 36px; color: var(--faint); font-size: 12px; }
-  footer a { color: var(--dim); }
-</style>
+    .input {
+      width: 100%; padding: 0.625rem 1rem;
+      background: hsl(0 15% 7%); border: 1px solid var(--c-border);
+      border-radius: 0.75rem; color: var(--c-text); font-size: 0.875rem;
+      outline: none; transition: border-color 0.2s;
+    }
+    .input:focus { border-color: var(--c-danger) }
+    .input::placeholder { color: var(--c-text-faint) }
 
-  <!-- 访问统计与埋点（模块在仓库 js/01-analytics.js，与游戏共用同一份配置） -->
-  <script src="./js/01-analytics.js"></script>
-</head>
-<body>
-<div class="glow"></div>
-<div class="wrap">
-  <header>
-    <span class="tag">LIARS TAVERN</span>
-    <h1>骗子牌酒馆</h1>
-    <p class="sub">一张牌，一句声明。<b>八位 AI 老千</b>会面不改色地撒谎——你敢质疑吗？<br>经典「骗子酒馆」玩法的<b>免费网页版</b>：<b>免下载 · 免安装 · 免注册 · 手机打开即玩</b><br><b>打开就有公开牌桌</b>，刷新就能坐下；也可以自己开一间房，<b>把房号发给朋友</b>。</p>
-    <div class="cta">
-      <a class="btn btn-primary" href="./game.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6l11-6.8z"/></svg>立即开玩</a>
-      <a class="btn btn-ghost" href="https://github.com/Singularity-10/liars-deck">GitHub 源码</a>
-    </div>
-  </header>
+    .panel { position: relative; background: linear-gradient(var(--panel-tint), var(--panel-tint)), var(--tex-leather, none), radial-gradient(ellipse at 30% 12%, rgba(122,90,64,0.16), transparent 55%), var(--c-panel-bg); background-size: 256px 256px, auto, auto, auto; backdrop-filter: blur(6px); border: 1.5px solid var(--c-panel-border); border-radius: 0.75rem; box-shadow: inset 0 0 22px rgba(0,0,0,0.35) }
+    /* v122 面板皮革化：虚线缝线内描边 + 四角黄铜铆钉（可经主题变量关闭） */
+    .panel::before { content: ''; position: absolute; inset: 5px; border-radius: calc(0.75rem - 4px); pointer-events: none; z-index: 1; border: 1px dashed var(--panel-stitch, transparent); box-shadow: 0 1px 0 rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,230,180,0.10) }
+    .panel::after { content: ''; position: absolute; inset: 0; border-radius: 0.75rem; pointer-events: none; z-index: 1;
+      background:
+        radial-gradient(circle 4px at 8.4px 10.2px, rgba(0,0,0,0.4) 2px, transparent 2.8px),
+        radial-gradient(circle 4px at calc(100% - 9.6px) 10.2px, rgba(0,0,0,0.4) 2px, transparent 2.8px),
+        radial-gradient(circle 4px at 8.4px calc(100% - 7.8px), rgba(0,0,0,0.4) 2px, transparent 2.8px),
+        radial-gradient(circle 4px at calc(100% - 9.6px) calc(100% - 7.8px), rgba(0,0,0,0.4) 2px, transparent 2.8px),
+        radial-gradient(circle 3px at 9px 9px, var(--panel-brass-rivet, transparent) 2.2px, transparent 3px),
+        radial-gradient(circle 3px at calc(100% - 9px) 9px, var(--panel-brass-rivet, transparent) 2.2px, transparent 3px),
+        radial-gradient(circle 3px at 9px calc(100% - 9px), var(--panel-brass-rivet, transparent) 2.2px, transparent 3px),
+        radial-gradient(circle 3px at calc(100% - 9px) calc(100% - 9px), var(--panel-brass-rivet, transparent) 2.2px, transparent 3px),
+        radial-gradient(circle 1.6px at 8.2px 8.2px, rgba(255,240,200,0.85) 0.7px, transparent 1.4px),
+        radial-gradient(circle 1.6px at calc(100% - 9.8px) 8.2px, rgba(255,240,200,0.85) 0.7px, transparent 1.4px),
+        radial-gradient(circle 1.6px at 8.2px calc(100% - 9.8px), rgba(255,240,200,0.85) 0.7px, transparent 1.4px),
+        radial-gradient(circle 1.6px at calc(100% - 9.8px) calc(100% - 9.8px), rgba(255,240,200,0.85) 0.7px, transparent 1.4px) }
+    .panel > * { position: relative; z-index: 2 }
 
-  <section>
-    <h2>为什么值得一桌</h2>
-    <div class="grid">
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3.5" width="13" height="17" rx="1.6"/><path d="M9.3 9.6h.01M14.7 9.6h.01M9.3 14.4q2.7 2.2 5.4 0"/></svg></div><h3>八位 AI 老千，各有脾气</h3><p>激进者虚张声势，保守者步步为营，出牌和质疑都按各自的性格来。想看它们「心里怎么想」，可以在设置里接入大模型（需要你自己的密钥），思考过程全程可视。</p></div>
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><g fill="currentColor" stroke="none"><circle cx="7.8" cy="7.8" r="1.5"/><circle cx="16.2" cy="7.8" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="7.8" cy="16.2" r="1.5"/><circle cx="16.2" cy="16.2" r="1.5"/></g></svg></div><h3>两种玩法，一张桌</h3><p>经典牌局：轮流出牌并声称都是目标牌，J 是万能牌。大话骰：轮番叫点、加码或开盅。两种玩法共用同一套角色技能和惩罚。</p></div>
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.1"/><path d="M3 20c0-3.6 2.7-5.6 6-5.6s6 2 6 5.6"/><circle cx="17.6" cy="9.6" r="2.3"/><path d="M17.2 14.6c2.5.3 3.9 2.1 3.9 5.4"/></svg></div><h3>公开大厅，刷新就有牌桌</h3><p>别人正在玩的公开房，大厅里每 10 秒自动刷新一次，坐下就玩。不想被陌生人看到，就开私密房，只把房号发给朋友。</p></div>
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.2"/><circle cx="15" cy="12" r="5.2"/></svg></div><h3>好友联机，人不够 AI 补位</h3><p>浏览器之间直连，不需要你自己搭服务器。房号发给朋友，手机和电脑都能进；牌局四人、骰局两到四人，空位由 AI 酒客自动补齐，两个人也能开局。</p></div>
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.6C9.8 4.2 7 4 4 4.6v14c3-.6 5.8-.4 8 1 2.2-1.4 5.8-1.6 8-1v-14c-3-.6-5.8-.4-8 1z"/><path d="M12 5.6v14"/></svg></div><h3>酒客有过去，会被你解锁</h3><p>八位酒客各有四段生平和六十多句台词。同桌打得越多，解锁的过去越多；喜欢的常客可以固定下来，下回开局还是他们。</p></div>
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.6v5.6c0 4.4-2.9 7.6-7 9.4-4.1-1.8-7-5-7-9.4V5.6z"/></svg></div><h3>事件、角色与成就</h3><p>18 张事件牌，其中 6 张要你当场做抉择；八位角色各有一项技能；成就随游玩逐步解锁。</p></div>
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 15l3.6-4 3 2.6 4.2-5"/><path d="M14.6 8.6H18V12"/></svg></div><h3>战绩与趋势</h3><p>局数、胜率、连胜一目了然，还有近况折线图和五维雷达图。每次版本改了什么，编年史里都能翻到。</p></div>
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></div><h3>全局回放</h3><p>每局自动录像，胜负复盘逐帧回看，谁在几号位吹的牛一目了然。</p></div>
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.3"/><path d="M10.5 18.3h3"/></svg></div><h3>手机友好，三档节奏</h3><p>整个游戏就是一个 HTML 文件，微信传给朋友也能直接打开。赶时间用「快速」，想沉浸开「沉浸」，也可以按自己习惯调。</p></div>
-    </div>
-  </section>
+    .switch {
+      position: relative; width: 2.2rem; height: 1.25rem;
+      border-radius: 9999px; background: rgba(20,12,6,0.6);
+      cursor: pointer; transition: background 0.2s; border: none; flex-shrink: 0;
+    }
+    .switch.on { background: var(--c-danger) }
+    .switch::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 1rem; height: 1rem; border-radius: 50%;
+      background: white; transition: transform 0.2s;
+    }
+    .switch.on::after { transform: translateX(calc(100% + 4px)) }
 
-  <section>
-    <h2>第一次来：三步上桌</h2>
-    <div class="flow panel">
-      <div class="step"><span class="n">1</span><div><b>点「立即开玩」</b><p>浏览器直接打开，不需要任何安装和注册</p></div></div>
-      <div class="step"><span class="n">2</span><div><b>选玩法、难度，再挑对手</b><p>经典牌局或大话骰；对手不挑就是每局随机，也可以固定你喜欢的酒客</p></div></div>
-      <div class="step"><span class="n">3</span><div><b>出牌、声称、质疑</b><p>牌局每人 5 张牌，轮流出牌并声称牌面。不信就质疑，说谎的人要接受惩罚</p></div></div>
-    </div>
-  </section>
+    input[type=range] {
+      -webkit-appearance: none; width: 100%; height: 6px;
+      border-radius: 4px; outline: none; cursor: pointer;
+      background: var(--c-border-soft);
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 18px; height: 18px;
+      border-radius: 50%; background: var(--c-danger); cursor: pointer;
+      border: 2px solid hsl(0 0% 98%);
+      box-shadow: 0 2px 6px rgba(180,30,30,0.5);
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 18px; height: 18px;
+      border-radius: 50%; background: var(--c-danger); cursor: pointer;
+      border: 2px solid hsl(0 0% 98%);
+      box-shadow: 0 2px 6px rgba(180,30,30,0.5);
+    }
 
-  <section>
-    <h2>和朋友开一桌</h2>
-    <div class="flow panel">
-      <div class="step"><span class="n">1</span><div><b>建房</b><p>点「开始游戏」，切到「联机 · 与好友同桌」，再点「公开房间」或「私密房间」</p></div></div>
-      <div class="step"><span class="n">2</span><div><b>叫人</b><p>公开房：朋友在大厅里刷新就能看到并坐下。私密房：把 6 位房号发过去，朋友在大厅里输入房号即可加入</p></div></div>
-      <div class="step"><span class="n">3</span><div><b>人不够也没关系</b><p>牌局固定四人、骰局两到四人，空位由 AI 酒客自动补齐</p></div></div>
-      <div class="step"><span class="n">4</span><div><b>全员就绪，房主开局</b><p>中途断线了，在倒计时内重连可以回到座位</p></div></div>
-    </div>
-  </section>
+    .overlay {
+      position: fixed; inset: 0; background: var(--c-panel-bg); backdrop-filter: blur(4px);
+      z-index: 50;
+      display: flex; align-items: center; justify-content: center;
+      animation: fade-in .25s ease;
+    }
+    .overlay.finale-victory-bg, .overlay.finale-lose-bg { animation: none } /* 结算遮罩走自有 vignette 动画 */
 
-  <section>
-    <h2>和手机版比，网页版的取舍</h2>
-    <div class="grid">
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h5L9.5 21 19 9.8h-5.5z"/></svg></div><h3>打开就上桌</h3><p>不用下载约 300MB 的客户端，也不挑设备——手机、平板、电脑的浏览器都能进</p></div>
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/></svg></div><h3>不用凑真人</h3><p>八个 AI 酒客随叫随到，一个人也能开一桌；真人不够时 AI 自动补位</p></div>
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5c4.4 0 8 3 8 6.8 0 3.8-3.6 6.8-8 6.8-.9 0-1.8-.1-2.6-.4L6 19.5l.7-3.2C5.2 15.2 4 13.4 4 11.3c0-3.8 3.6-6.8 8-6.8z"/><circle cx="9" cy="11" r="1.1"/><circle cx="12" cy="11" r="1.1"/><circle cx="15" cy="11" r="1.1"/></svg></div><h3>AI 的内心戏看得见</h3><p>老千发言时能看到它的思考过程，这是官方版没有的——你会看到它们怎么编排谎话</p></div>
-      <div class="card panel"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 15V9l6 6v-6"/></svg></div><h3>全中文界面</h3><p>规则、事件、AI 台词全部中文本地化；官方版锁国区，需要 Steam 才能玩</p></div>
-    </div>
-    <p style="max-width:560px;margin:10px auto 0;color:var(--c-text-dim);font-size:13px">取舍也很直白：官方版有赛季运营和官方联机生态，网页版专注牌桌本身，一个人打开就能打一局。</p>
-  </section>
-
-  <div class="quote">
-    <p>"酒馆里的每个人都在撒谎，<br>有趣的是——你也一样。"</p>
-    <span>—— 酒保，大概</span>
-  </div>
-
-  <section>
-    <div class="survey panel">
-      <h2>内测问卷 · 30 秒</h2>
-      <p class="intro">逐项点星打分（1 星最差，5 星最好）。打完点「复制结果」，粘贴发给我就行。</p>
-      <div id="sv-rows"></div>
-      <textarea id="sv-text" rows="2" maxlength="300" placeholder="最想改进的一件事（选填）"></textarea>
-      <div class="sv-foot">
-        <span class="sv-note" id="sv-msg">还没打分也可以先写两句。</span>
-        <button class="btn btn-primary" type="button" id="sv-copy">复制结果</button>
-      </div>
-      <div class="sv-preview" id="sv-prev" tabindex="0"></div>
-    </div>
-  </section>
-
-  <section style="font-size:13.5px; color:var(--dim); max-width:640px; margin:0 auto; text-align:center;">
-    <p>《骗子牌酒馆》是 Liar's Bar 扑克玩法的中文网页版复刻与原创扩展：复刻出牌、声称与质疑的规则，扩展出大话骰玩法、角色技能、事件牌、公共大厅与角色生平。免下载、免安装、免注册，浏览器在线免费游玩，支持单人挑战 AI 与好友联机，手机竖屏完整适配。联机是<b>房主权威直连</b>，<b>对手的手牌不会出现在你的界面上</b>，这是代码保证的。信令服务器是公共的，你不需要自己部署任何服务。源码 MIT 开源，数据全部保存在本地。</p>
-  </section>
-
-  <footer>
-    <p>MIT 开源 · 源码与数值设计文档见 <a href="https://github.com/Singularity-10/liars-deck">GitHub 仓库</a></p>
-    <p style="margin-top:8px">本案灵感致敬 Liar's Bar · 本作为非商用同人练习作品</p>
-  </footer>
-</div>
+    .toast-box {
+      position: fixed; top: 1rem; right: 1rem; z-index: 99999;
+      display: flex; flex-direction: column; gap: 0.5rem; max-width: 340px;
+    }
+    @keyframes toast-in { from { opacity:0; transform:translateX(24px) scale(0.96) } to { opacity:1; transform:translateX(0) scale(1) } }
+    .toast-item {
+      padding: 0.6rem 1rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 500;
+      background: var(--c-input-bg); border: 1px solid var(--c-border);
+      color: var(--c-text); box-shadow: 0 6px 20px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.03) inset;
+      animation: toast-in 0.25s cubic-bezier(0.22,0.61,0.36,1);
+    }
+    .toast-item.info { border-left: 3px solid var(--c-danger) }
+    .toast-item.success { border-left: 3px solid var(--c-success) }
+    .toast-item.error { border-left: 3px solid var(--c-danger-deep) }
+    .toast-item.warning { border-left: 3px solid hsl(38 92% 50%) }
+  </style>
 <script>
-(function () {
-  var ITEMS = [['玩法规则', 'play'], ['画面', 'visual'], ['美术风格', 'style'], ['音效', 'audio'], ['AI 对手', 'ai'], ['整体推荐意愿', 'rec']];
-  var VERSION = 'v180';
-  var scores = {};
-  var box = document.getElementById('sv-rows');
-  var msg = document.getElementById('sv-msg');
-  var prev = document.getElementById('sv-prev');
-  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
-  function paint() {
-    ITEMS.forEach(function (it, i) {
-      var row = box.children[i]; var v = scores[it[1]] || 0;
-      for (var k = 1; k <= 5; k++) row.querySelector('[data-v="' + k + '"]').classList.toggle('on', k <= v);
-      row.querySelector('.sv-num').textContent = v ? v + '/5' : '未评';
-      row.setAttribute('aria-label', it[0] + (v ? ' ' + v + ' 星' : ' 未评分'));
-    });
-  }
-  ITEMS.forEach(function (it) {
-    var row = document.createElement('div'); row.className = 'sv-row'; role_row(row);
-    function role_row(r) { r.setAttribute('role', 'group'); r.setAttribute('aria-label', it[0]); }
-    var name = document.createElement('label'); name.textContent = it[0]; name.className = 'sv-name'; name.id = 'sv-l-' + it[1];
-    var right = document.createElement('div'); right.style.display = 'flex'; right.style.alignItems = 'center'; right.style.gap = '8px';
-    var stars = document.createElement('div'); stars.className = 'stars'; stars.setAttribute('role', 'radiogroup'); stars.setAttribute('aria-labelledby', name.id);
-    for (var k = 1; k <= 5; k++) {
-      (function (k) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'star'; b.dataset.v = k;
-        b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false'); b.setAttribute('aria-label', k + ' 星'); b.innerHTML = STAR;
-        b.onclick = function () {
-          scores[it[1]] = (scores[it[1]] === k && k === 1) ? 0 : k;   // 再点 1 星 = 取消
-          stars.querySelectorAll('.star').forEach(function (s) { s.setAttribute('aria-checked', String(+s.dataset.v <= (scores[it[1]] || 0) && +s.dataset.v === (scores[it[1]] || 0))); });
-          paint();
-        };
-        stars.appendChild(b);
-      })(k);
+/* 皮革贴图：运行时 Canvas 程序化生成——Worley 细胞噪声（粒面皮革的网格状细胞+沟槽）+ 高频皮粒 + 方向光凹凸，周期化无缝平铺，按 DPR 生成保证真机颗粒尺度 */
+(function(){
+  var DPR=Math.min(window.devicePixelRatio||1,3), S=Math.round(256*DPR);
+  var G=Math.max(16,Math.round(S/20));      // 细胞网格密度（每细胞约 32 物理 px）
+  var CW=S/G;
+  var rnd=(function(){var a=987654321;return function(){a^=a<<13;a^=a>>>17;a^=a<<5;return ((a>>>0)%100000)/100000;};})();
+  var pts=[]; for(var i=0;i<G*G;i++) pts.push([rnd(),rnd()]);
+  function cell(a,b){return pts[((a%G+G)%G)*G+((b%G+G)%G)];}
+  function sm(t){return t*t*(3-2*t);}
+  /* 周期 Worley：返回 [细胞内高度(0中心→1边缘), 细胞随机相位] */
+  function worley(x,y){
+    var gx=Math.floor(x/CW), gy=Math.floor(y/CW), fx=x/CW-gx, fy=y/CW-gy;
+    var d1=9, d2=9, id=0;
+    for(var j=-1;j<=1;j++)for(var i2=-1;i2<=1;i2++){
+      var c=cell(gx+i2,gy+j), dx=i2+c[0]-fx, dy=j+c[1]-fy, d=dx*dx+dy*dy;
+      if(d<d1){d2=d1;d1=d;id=(gx+i2)*7+(gy+j)*13;}else if(d<d2){d2=d;}
     }
-    var num = document.createElement('span'); num.className = 'sv-num';
-    right.appendChild(stars); right.appendChild(num);
-    row.appendChild(name); row.appendChild(right);
-    box.appendChild(row);
-  });
-  var answered = 0;
-  function buildText() {
-    var dev = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? '手机' : '电脑';
-    var lines = ['《骗子牌酒馆》内测反馈（' + VERSION + ' · ' + dev + '）'];
-    var n = 0;
-    ITEMS.forEach(function (it) { var v = scores[it[1]]; if (v) n++; lines.push(it[0] + '：' + (v ? v + '/5' : '未评')); });
-    answered = n;
-    var t = document.getElementById('sv-text').value.trim();
-    lines.push('最想改进：' + (t || '（没写）'));
-    return lines.join('\n');
+    return [Math.sqrt(d2)-Math.sqrt(d1), id];
   }
-  window.__survey = { buildText: buildText, scores: scores, ITEMS: ITEMS };
-  document.getElementById('sv-copy').onclick = function () {
-    var text = buildText();
-    if (!answered) { msg.textContent = '先给至少一项打个分再复制。'; return; }
-    function done() { msg.textContent = '已复制，粘贴发给我就行。'; setTimeout(function () { msg.textContent = '还没打分也可以先写两句。'; }, 3000); }
-    function manual() { prev.textContent = text; prev.classList.add('show'); prev.focus(); msg.textContent = '浏览器没让自动复制，已把结果框出来，请长按或全选复制。'; }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () { legacy() || manual(); });
-    } else { legacy() || manual(); }
-    function legacy() {
-      try { var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
-        var ok = document.execCommand('copy'); document.body.removeChild(ta); if (ok) done(); return ok; } catch (e) { return false; }
-    }
-  };
+  /* 高频皮粒（周期值噪声，细颗粒） */
+  var vg=[]; var VN=32; for(var i=0;i<VN*VN;i++) vg.push(rnd());
+  function vnoise(x,y){
+    var VX=S/VN, gx=Math.floor(x/VX)%VN, gy=Math.floor(y/VX)%VN, fx=sm((x%VX)/VX), fy=sm((y%VX)/VX);
+    function g(a,b){return vg[((a%VN+VN)%VN)*VN+((b%VN+VN)%VN)];}
+    var x0=g(gx,gy),x1=g(gx+1,gy),y0=g(gx,gy+1),y1=g(gx+1,gy+1);
+    return x0+(x1-x0)*fx+((y0+(y1-y0)*fx)-(x0+(x1-x0)*fx))*fy;
+  }
+  function height(x,y){
+    var w=worley(x,y)[0];                 // 0=细胞边缘沟槽, 大=细胞中心
+    var dome=Math.min(w*2.5,1);            // 沟槽→细胞隆起
+    var crease=w<0.05?0.78:1;           // 缝隙极细暗线（浅褶皱）
+    return ((0.86+0.14*dome)*0.55 + vnoise(x,y)*0.45)*crease;
+  }
+  var cv=document.createElement('canvas'); cv.width=cv.height=S;
+  var ctx=cv.getContext('2d'), img=ctx.createImageData(S,S), d=img.data;
+  var BR=108, BG=76, BB=48; // 与整体深棕色调统一（v168：压暗调暖） // 皮革基色
+  for(var y=0;y<S;y++)for(var x=0;x<S;x++){
+    var h0=height(x,y);
+    var dx=height(x+1,y)-h0, dy=height(x,y+1)-h0;   // 法线（一步采样省算力）
+    var li=1 + (dy-dx)*2.0; // 光向翻转：缝隙上暗下亮=凹感（视觉惯例）                          // 方向光
+    var i3=(y*S+x)*4;
+    d[i3]=Math.max(0,Math.min(255,BR*li));
+    d[i3+1]=Math.max(0,Math.min(255,BG*li));
+    d[i3+2]=Math.max(0,Math.min(255,BB*li));
+    d[i3+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  var st=document.createElement('style');
+  st.textContent=':root{--tex-leather:url('+cv.toDataURL()+')}';
+  document.head.appendChild(st);
 })();
 </script>
+</head>
+<body class="dark">
+  <div id="root"></div>
+  <!-- SPLIT:BEGIN  合并脚本以此标记定位，勿删（开发版走本地相对路径，dist 由 build-single.py 内联） -->
+  <script src="js/00-constants.js"></script>
+  <script src="js/01-analytics.js"></script>
+  <script src="js/05-i18n.js"></script>
+  <script src="js/08-lobby-beacon.js"></script>
+  <script src="js/10-utils.js"></script>
+  <script src="js/12-bg-tilt.js"></script>
+  <script src="js/20-engine.js"></script>
+  <script src="js/21-dice.js"></script>
+  <script src="js/25-roles.js"></script>
+  <script src="js/28-llm.js"></script>
+  <script src="js/30-ai.js"></script>
+  <script src="js/35-achievements.js"></script>
+  <script src="js/35-ftue.js"></script>
+  <script src="js/36-lore.js"></script>
+  <script src="js/38-history.js"></script>
+  <script src="js/40-icons.js"></script>
+  <script src="js/40-components.js"></script>
+  <script src="js/40-audio.js"></script>
+  <script src="js/40-menu.js"></script>
+  <script src="js/40-lobby.js"></script>
+  <script src="js/45-stats-charts.js"></script>
+  <script src="js/45-replay.js"></script>
+  <script src="js/50-game.js"></script>
+  <script src="js/60-main.js"></script>
+  <!-- SPLIT:END -->
 </body>
 </html>
