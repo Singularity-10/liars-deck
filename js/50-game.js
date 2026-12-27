@@ -1511,6 +1511,7 @@ function Game() {
     }
     const aiOpts = {
       noise: (AI_NOISE[st.difficulty] || {}).play || 0,
+      diff: st.difficulty,
       // 出牌上限 + B1 局势感知
       maxPlay: st.maxPlay ?? 5,
       persona: ai.persona || null,
@@ -1936,7 +1937,7 @@ function Game() {
       const s = dstRef.current;
       if (!s || s.phase !== 'bid') return;
       // 叫开判断：当前叫点可疑时按人格/难度概率掀桌
-      if (s.lastBid && aiDiceCallOpen(ai.dice, s.lastBid, aliveCount, ai.personality, ai.customConfig, noise)) {
+      if (s.lastBid && aiDiceCallOpen(ai.dice, s.lastBid, aliveCount, ai.personality, ai.customConfig, noise, s.difficulty)) {
         diceDispatch({ type: 'DICE_CALL', pid: s.curPlayer });
         return;
       }

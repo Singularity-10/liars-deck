@@ -174,7 +174,14 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
   const [fast, setFast] = useState(false); // 点击加速入场动画
   const [settings, setSettings] = useState(false);
   const [settingsR, settingsClosing] = useExitAnim(settings, 250);
-  const [diff, setDiff] = useState('normal');
+  // 首局判定：从未完成过一局（标记在点开始时写入）且 FTUE 全新 → 首局强制简单且不显示难度选择
+  const firstGame = (() => {
+    try {
+      if (localStorage.getItem('liars_first_game_done')) return false;
+      return !localStorage.getItem('liars_ftue_seen_v1') || JSON.parse(localStorage.getItem('liars_ftue_seen_v1') || '[]').length === 0;
+    } catch (e) { return false; }
+  })();
+  const [diff, setDiff] = useState(firstGame ? 'easy' : 'normal');
   const [playMode, setPlayMode] = useState('cards'); // 单机玩法——cards 经典牌局 | dice 大话骰
   const [setupView, setSetupView] = useState(null); // null=酒馆门户 | 'setup'=游戏配置屏（玩法/难度/模式三段）
   const [mpMode, setMpMode] = useState(false); // 配置屏模式——false=单机 | true=联机
@@ -308,6 +315,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
     // 引擎不改
     var picks = pickOpponents(selectedAIs);
     var cfgs = picks.map(function (i) { return AI_PRESETS[i]; }); // 预设定值
+    try { localStorage.setItem('liars_first_game_done', '1'); } catch (e) {} // 首局流程结束，之后恢复难度选择
     onStart(diff, cfgs, picks, incRoulette, autoSort, 5, pm || playMode); // 上限锁定 5
   };
 
@@ -490,7 +498,14 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
           sel && h('span', { style: { color: 'var(--c-accent-bright)' } }, '✓'),
         );
       }),
-      // ── ② 难度 ──
+      // ── ② 难度（首局不显示选择：静默使用简单档，避免新手误选困难被劝退） ──
+      ...(firstGame ? [
+        h('p', { key: 'fgt', style: { margin: '4px 0 0', fontSize: 11, color: 'var(--c-text-faint)', letterSpacing: '0.2em' } }, '难度'),
+        h('div', { key: 'fgb', style: { display: 'flex', gap: 6, justifyContent: 'center', minHeight: 26, alignItems: 'center' } },
+          h('span', { style: { fontSize: 12, color: 'var(--c-success)', background: 'rgba(34,139,80,0.12)', padding: '3px 10px', borderRadius: 12, border: '1px solid rgba(34,139,80,0.25)' } }, '第一局 · 简单难度（AI 会经常犯错）'),
+          h('span', { style: { fontSize: 12, color: 'var(--c-text-faint)' } }, '之后可在难度栏调整'),
+        ),
+      ] : [
       h('p', { style: { margin: '4px 0 0', fontSize: 11, color: 'var(--c-text-faint)', letterSpacing: '0.2em' } }, '难度'),
       h('div', { style: { display: 'flex', gap: 10 } },
         [['easy', 'diffEasy', Icon.Clover], ['normal', 'diffNormal', Icon.Swords], ['hard', 'diffHard', Icon.Flame]].map(function (d) {
@@ -519,6 +534,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
           return h('span', { key: bi, style: { fontSize: 12, color: 'var(--c-danger-bright)', background: 'rgba(180,30,30,0.12)', padding: '3px 10px', borderRadius: 12, border: '1px solid rgba(180,30,30,0.25)' } }, txt);
         }) : null,
       ),
+      ]),
       // ── ③ 模式 ──
       h('p', { style: { margin: '4px 0 0', fontSize: 11, color: 'var(--c-text-faint)', letterSpacing: '0.2em' } }, '模式'),
       h('div', { style: { display: 'flex', gap: 10 } },

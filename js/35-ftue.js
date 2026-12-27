@@ -27,6 +27,16 @@ const FTUE_ROLE_HINTS = {
 // 触发节点（顺序即优先级）：when 命中且未读过 → 弹 text 并标记
 const FTUE_NODES = [
   {
+    id: 'first_play',
+    when: (st, me) => st.phase === 'player_turn' && me && st.curPlayer === me.id && (me.hand || []).length > 0,
+    text: () => '轮到你了：先点选要出的牌，再选报几张——全是目标牌面就是真话，混入杂牌就是撒谎（下家可以质疑你）',
+  },
+  {
+    id: 'first_claim',
+    when: (st, me) => st.phase === 'challenge_phase' && me && st.curPlayer === me.id,
+    text: () => '上家刚报了点数：信，就跟着出牌加码；不信，就拍桌「质疑」当场开牌——质疑对了对方上轮盘，错了你自己上',
+  },
+  {
     id: 'role',
     when: (st, me) => me && FTUE_ROLE_HINTS[roleOf(st, me.id)],
     text: (st, me) => FTUE_ROLE_HINTS[roleOf(st, me.id)],
@@ -54,7 +64,7 @@ const FTUE_NODES = [
   {
     id: 'roulette',
     when: (st) => st.phase === 'roulette',
-    text: () => '俄罗斯轮盘：惩罚枪的中弹概率随开枪次数递增（1/6 → 2/6 → …），中弹即出局',
+    text: () => '命运轮盘：这是输家的惩罚——撒谎被抓或质疑错人都要上轮盘；中弹概率随开枪次数递增（1/6 → 2/6 → …），中弹即出局',
   },
 ];
 

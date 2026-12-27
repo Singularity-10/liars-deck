@@ -110,7 +110,9 @@ function aiPlay(hand, target, personality, cfg, opts = {}) {
     lastCaught: opts?.lastCaught,
     luck: targetRatio,
   });
-  const dynamicHonest = Math.max(0.05, Math.min(0.95, params.honestChance + honestMod + mods.honestAdj));
+  // easy 档：AI 更老实（诚实率 +15），配合 noise 0.20 让"简单"真的简单
+  const easyHonest = opts?.diff === 'easy' ? 0.15 : 0;
+  const dynamicHonest = Math.max(0.05, Math.min(0.95, params.honestChance + easyHonest + honestMod + mods.honestAdj));
 
   // 分类手牌（狂化轮：J 不计入 demons/angelsHonest 的诚实面——打出即判谎）
   const honest = hand.filter(c => (target || 'A').includes(c.suit) && c.mod === 'normal'); // 双色
@@ -212,6 +214,8 @@ function aiChallenge(claimCnt, targetHandSize, round, diff, personality, cfg, no
 
   // 钳制概率在合理范围
   rate = Math.max(0.08, Math.min(0.8, rate));
+  // easy 档：质疑率整体减半（置于修正链末端，对最终概率生效）
+  if (diff === 'easy') rate *= 0.5;
   // difficulty noise 失误率：该质疑也放过（只降智不升智）
   if (noise > 0 && Math.random() < noise) return false;
   return Math.random() < rate;
@@ -341,7 +345,7 @@ function aiDiceBid(dice, lastBid, aliveCount, personality, cfg) {
  * AI 骰子叫开判断：lastBid.count vs 自家存货 + 剩余期望，带难度噪声与人格偏好
  * @returns {boolean} true = 叫开
   */
-function aiDiceCallOpen(dice, lastBid, aliveCount, personality, cfg, noise = 0) {
+function aiDiceCallOpen(dice, lastBid, aliveCount, personality, cfg, noise = 0, diff = 'normal') {
   if (!lastBid) return false;
   const totalDice = aliveCount * 5;
   const have = dice.filter(d => d === lastBid.face).length;
@@ -355,5 +359,7 @@ function aiDiceCallOpen(dice, lastBid, aliveCount, personality, cfg, noise = 0) 
   else if (personality === 'impatient') threshold += 0.3;
   // 高难度 AI 判断更准（噪声越小）
   const jitter = (Math.random() - 0.5) * (2 * (1 - noise));
+  // easy 档：掀桌更犹豫（50% 概率放过可疑叫点）
+  if (diff === 'easy' && (est + jitter) < threshold && Math.random() < 0.5) return false;
   return (est + jitter) < threshold;
 }
