@@ -452,7 +452,7 @@ function PlayerHand({ hand, targetSuit, onPlay, disabled, autoSort, libraryCount
     window.addEventListener('ld-hk', onHK);
     return () => window.removeEventListener('ld-hk', onHK);
   }, [sorted, sel, disabled, frozen, onPlay, autoSort, hand, targetSuit, blackout]);
-  return h('div', { style: { padding: '12px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 } },
+  return h('div', { 'data-ftue': 'hand', style: { padding: '12px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 } },
     h('div', { style: { maxWidth: '100%', overflowX: 'auto', paddingBottom: 4 } },
       h('div', { style: { display: 'flex', flexWrap: 'nowrap', justifyContent: 'flex-start', paddingTop: 20, paddingBottom: 4, position: 'relative', paddingLeft: 8 } },
         sorted.map((c, i) => h(Card, { key: c.id, card: c, selected: sel.has(c.id), disabled: !disabled && !frozen.has(c.id), onClick: () => toggle(c.id), style: { marginLeft: i > 0 ? -22 : 0, zIndex: i + 1, animation: shakeId === c.id ? 'shake 0.3s ease' : undefined }, frenzy, frozen: frozen.has(c.id), faceDown: blackout })),
@@ -582,7 +582,7 @@ function RussianRoulette({ playerName, isHit, shotNumber, difficulty, shift = 0,
   };
 
   const renderGun = () => {
-    return h('div', { style: { position: 'relative', width: 180, height: 220, margin: '0 auto' } },
+    return h('div', { 'data-ftue': 'roulette', style: { position: 'relative', width: 180, height: 220, margin: '0 auto' } },
       h('div', {
         style: {
           position: 'absolute',

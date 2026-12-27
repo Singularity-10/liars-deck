@@ -2374,7 +2374,7 @@ function Game() {
       ),
       st.phase === 'challenge_phase' && st.lastClaim && canAct && h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '16px 0' } },
         h('p', { style: { fontSize: 14, color: 'var(--c-text-dim)', textAlign: 'center' } }, `对手声称出了 ${st.lastClaim?.count ?? '?'} 张 ${fmtTarget(st.targetSuit)}`),
-        h('div', { style: { display: 'flex', gap: 12 } },
+        h('div', { 'data-ftue': 'claimrow', style: { display: 'flex', gap: 12 } },
           h('button', { className: 'btn btn-outline', onClick: onContinue }, h(Icon.ArrowLeft, { size: 14 }), '跟牌继续'),
           h('button', { className: 'btn btn-danger', onClick: onChallenge }, h(Icon.Crosshairs, { size: 14 }), '质疑开牌'),
         ),
@@ -2487,7 +2487,7 @@ function Game() {
         const rI18n = (I18N[getLang()].roles || {})[rid] || {};
         const chk = skillAvailable(st, me.id);
         const reasonText = { used: '已用完', cd: '冷却中', turn: '非你回合', noJunk: '没有杂牌', noAngel: '没有天使牌', noTarget: '无目标', needBluff: '需先成功吹牌', armed: '已布防', passive: '被动技能' }[chk.reason] || '';
-        return h('div', { style: { display: 'flex', justifyContent: 'center', marginBottom: 8 } },
+        return h('div', { 'data-ftue': 'skill', style: { display: 'flex', justifyContent: 'center', marginBottom: 8 } },
           h('button', {
             className: 'btn ' + (chk.ok ? 'btn-primary' : 'btn-outline'),
             style: { padding: '7px 16px', fontSize: 12, opacity: chk.ok ? 1 : 0.55, display: 'inline-flex', alignItems: 'center', gap: 5 },
@@ -2523,7 +2523,7 @@ function Game() {
     ),
     active && st.phase === 'dealing' && h(DealingAnimation, { players: st.players, onComplete: isMpClient ? () => {} : handleDealingDone }),
     active && st.phase === 'event' && st.event && h('div', { className: 'overlay' },
-      h('div', { className: 'panel animate-slide-up', style: { textAlign: 'center', padding: 32, maxWidth: 360 } },
+      h('div', { className: 'panel animate-slide-up', 'data-ftue': 'event', style: { textAlign: 'center', padding: 32, maxWidth: 360 } },
         h('span', { style: { display: 'inline-flex', marginBottom: 12 } }, h(Icon[st.event.icon] || Icon.Sparkles, { size: 46 })),
         h('h2', { style: { fontFamily: 'var(--font-title)', fontSize: 24, fontWeight: 'bold', marginBottom: 8 } }, (I18N[getLang()].events[st.event.type] && I18N[getLang()].events[st.event.type].name) || st.event.name),
         h('p', { style: { fontSize: 14, color: 'var(--c-text-dim)', lineHeight: 1.6 } }, (I18N[getLang()].events[st.event.type] && I18N[getLang()].events[st.event.type].desc) || st.event.desc),
