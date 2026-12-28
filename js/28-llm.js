@@ -283,5 +283,16 @@ const LlmAI = (() => {
     return kind + '|' + (ai.name || ai.id) + '|' + st.round + '|' + (st.targetSuit || '') + '|' + ai.hand.map(function (c) { return c.id; }).join('.') + '|' + (lc ? lc.playerId + '_' + lc.count + '_' + (lc.suit || '') : 'open');
   }
 
-  return { enabled: enabled, getConfig: getConfig, setConfig: setConfig, decidePlay: decidePlay, decideChallenge: decideChallenge, testConn: testConn, getLog: getLog, clearLog: clearLog, announce: announce };
+  // 连接失败人话化：按错误特征给可行动的提示（UI 直接展示）
+  function friendlyError(err) {
+    const msg = String((err && err.message) || err || '');
+    if (/401|403|invalid/i.test(msg)) return 'Key 无效或尚未生效（新 Key 需等约 1 分钟）——请确认复制完整后重试';
+    if (/429/.test(msg)) return '免费额度今日已用完——明天再试，或在平台换一个模型';
+    if (/timeout|aborted|timed?\s?out/i.test(msg)) return '连接超时：网络不通或平台繁忙，稍后再试';
+    if (/Failed to fetch|NetworkError|network/i.test(msg)) return '网络不通：请检查网络后重试';
+    if (/no key/i.test(msg)) return '还没有填 Key——粘贴后我会自动帮你测试';
+    return '连接失败：' + msg.slice(0, 60);
+  }
+
+  return { enabled: enabled, getConfig: getConfig, setConfig: setConfig, decidePlay: decidePlay, decideChallenge: decideChallenge, testConn: testConn, getLog: getLog, clearLog: clearLog, announce: announce, friendlyError: friendlyError };
 })();

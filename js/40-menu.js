@@ -282,6 +282,28 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
   const [llmKey, setLlmKey] = useState(function () { return LlmAI.getConfig().key; });
   const [llmModel, setLlmModel] = useState(function () { return LlmAI.getConfig().model; });
   const [llmTesting, setLlmTesting] = useState(false);
+  // 三步接入向导：无 Key 且未手动关闭时显示（引导注册→复制 Key→粘贴即通）
+  const [llmGuideDone, setLlmGuideDone] = useState(function () { try { return localStorage.getItem('liar_llm_guide_done') === '1'; } catch (e) { return false; } });
+  const showLlmGuide = llmFold && !llmGuideDone && !llmKey;
+  // 粘贴即通：检测到粘贴 Key → 自动配置+测试+成功自动开开关（用户只做一个动作）
+  const handleKeyPaste = function (e) {
+    const text = e.clipboardData ? e.clipboardData.getData('text') : '';
+    const key = (text || '').trim();
+    if (!key || key.length < 20 || /\s/.test(key)) return; // 不是 Key 形态就不接管
+    e.preventDefault();
+    setLlmKey(key);
+    LlmAI.setConfig({ key: key, model: llmModel });
+    setLlmTesting(true);
+    LlmAI.testConn().then(function (r) {
+      setLlmTesting(false);
+      if (!llmOn) { setLlmOn(true); try { localStorage.setItem('liar_llm_on', '1'); } catch (err) {} }
+      try { localStorage.setItem('liar_llm_guide_done', '1'); } catch (err) {}
+      toast.success('云端大脑已接通（' + r.ms + 'ms）——AI 现在会"思考"了');
+    }).catch(function (err) {
+      setLlmTesting(false);
+      toast.error(LlmAI.friendlyError(err));
+    });
+  };
   const [qLocalOn, setQLocalOn] = useState(function () { try { return localStorage.getItem('liar_q_local') === '1'; } catch (e) { return false; } });
   const [thinkOpen, setThinkOpen] = useState(false);
   const [, setThinkTick] = useState(0);
@@ -851,16 +873,33 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
                   var next = !llmOn;
                   setLlmOn(next);
                   try { localStorage.setItem('liar_llm_on', next ? '1' : '0'); } catch (err) {}
-                  if (next && !LlmAI.getConfig().key) setLlmFold(true); // 未填 Key：自动展开配置区引导填写
+                  if (next && !LlmAI.getConfig().key) { setLlmFold(true); toast.info('还没有 Key：跟着三步向导操作，粘贴后自动接通'); } // 未填 Key：自动展开配置区引导填写
                 }
               }),
             ),
           ),
           llmFold && h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+            // 三步接入向导卡（无 Key 且未关闭时显示）
+            showLlmGuide && h('div', { style: { background: 'var(--c-panel-strong)', border: '1px solid var(--c-border)', borderRadius: 10, padding: '10px 12px' } },
+              h('p', { style: { fontSize: 12, fontWeight: 600, margin: '0 0 6px', color: 'var(--c-text)' } }, '三步接入云端大脑'),
+              h('p', { style: { fontSize: 11, color: 'var(--c-text-dim)', lineHeight: 1.7, margin: 0 } },
+                '① 点下方按钮，注册并登录智谱开放平台（免费）', h('br'), '② 控制台 →「API Keys」→ 创建并复制', h('br'), '③ 回到这里粘贴——剩下的自动完成'),
+              h('div', { style: { display: 'flex', gap: 6, marginTop: 8 } },
+                h('button', {
+                  type: 'button', className: 'btn btn-primary', style: { flex: 1, padding: '7px 0', fontSize: 12, borderRadius: 8 },
+                  onClick: function () { try { window.open('https://open.bigmodel.cn', '_blank'); } catch (e) {} }
+                }, '① 注册智谱平台'),
+                h('button', {
+                  type: 'button', className: 'btn btn-outline', style: { padding: '7px 12px', fontSize: 12, borderRadius: 8, flexShrink: 0 },
+                  onClick: function () { setLlmGuideDone(true); try { localStorage.setItem('liar_llm_guide_done', '1'); } catch (e) {} }
+                }, '我已有 Key'),
+              ),
+            ),
             h('input', {
               type: 'password', value: llmKey,
-              placeholder: t('ui.llmKeyPh'),
+              placeholder: showLlmGuide ? '把复制好的 Key 粘贴到这里，自动接通…' : t('ui.llmKeyPh'),
               onChange: function (e) { setLlmKey(e.target.value); },
+              onPaste: handleKeyPaste,
               style: { width: '100%', background: 'var(--c-panel-strong)', color: 'var(--c-text)', border: '1px solid var(--c-border)', borderRadius: 8, padding: '8px 10px', fontSize: 12, boxSizing: 'border-box' },
             }),
             h('div', { style: { display: 'flex', gap: 6 } },
@@ -883,7 +922,7 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
                     toast.success(t('ui.llmTestOk') + '（' + r.ms + 'ms）');
                   }).catch(function (err) {
                     setLlmTesting(false);
-                    toast.error(t('ui.llmTestFail') + '：' + String(err && err.message || err).slice(0, 60));
+                    toast.error(LlmAI.friendlyError(err));
                   });
                 }
               }, llmTesting ? '…' : t('ui.llmTest')),
