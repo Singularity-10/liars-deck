@@ -896,7 +896,8 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
               ),
             ),
             h('input', {
-              type: 'password', value: llmKey,
+              type: 'text', value: llmKey,
+              inputMode: 'text', autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false,
               placeholder: showLlmGuide ? '把复制好的 Key 粘贴到这里，自动接通…' : t('ui.llmKeyPh'),
               onChange: function (e) { setLlmKey(e.target.value); },
               onPaste: handleKeyPaste,
