@@ -1863,6 +1863,11 @@ function reducer(st, act) {
       };
     }
 
+    case 'SET_DIFF': { // 连败降档：结算页一键换难度（RESTART 续局读 st.difficulty）
+      if (act.difficulty !== 'easy' && act.difficulty !== 'normal' && act.difficulty !== 'hard') return st;
+      try { localStorage.setItem('liar_diff', act.difficulty); } catch (e) {}
+      return { ...st, difficulty: act.difficulty };
+    }
     case 'RESTART': {
       const ps = makePlayers();
       const roleInit = makeRoleInit(ps.length); // 不重复随机分配

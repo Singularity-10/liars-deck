@@ -744,7 +744,7 @@ function Game() {
         const act = data.action;
         const s = stRef.current;
         const pid = c.playerId;
-        const allowed = ['PLAY', 'CHALLENGE', 'CONTINUE', 'PEEK_REVEAL', 'RECONSIDER', 'BEGIN_DEALING', 'EVENT_CHOICE', 'SKILL_USE'];
+        const allowed = ['PLAY', 'CHALLENGE', 'CONTINUE', 'PEEK_REVEAL', 'RECONSIDER', 'BEGIN_DEALING', 'EVENT_CHOICE', 'SKILL_USE', 'SET_DIFF'];
         if (!allowed.includes(act.type)) return;
         if (act.type === 'SKILL_USE') {
           // 仅角色本人可发动（引擎 skillAvailable 再校验一层）
@@ -1868,6 +1868,13 @@ function Game() {
         myRevived: !!st.revived,
       }));
     } catch (e) { /* 历史记录失败不影响终局 */ }
+    // 连败计数（单机牌局）：连败 2 局起结算页提供"让 AI 温和一点"；胜/平清零
+    if (mode !== 'multiplayer' && gameKindRef.current !== 'dice') {
+      try {
+        if (st.phase === 'lost') localStorage.setItem('liar_loss_streak', String(((+localStorage.getItem('liar_loss_streak')) || 0) + 1));
+        else localStorage.setItem('liar_loss_streak', '0');
+      } catch (e) {}
+    }
   }, [st.phase, st.stats, mode, isHost]);
 
   const onPlay = useCallback(ids => {
@@ -2703,6 +2710,39 @@ function Game() {
                   h('span', { style: { color: 'var(--c-text-dim)' } }, `平 ${hist.length - w - l}`),
                 ),
               ),
+          );
+        })(),
+        // ── 连败降档（8）：单机连败 2 局起，主动给"温和一点"出口 ──
+        !isMpClient && st.phase === 'lost' && st.difficulty !== 'easy' && (() => {
+          let streak = 0;
+          try { streak = (+localStorage.getItem('liar_loss_streak')) || 0; } catch (e) {}
+          if (streak < 2) return null;
+          return h('div', { style: { margin: '14px auto 0', padding: '8px 12px', maxWidth: 320, border: '1px solid hsla(42,60%,40%,0.35)', borderRadius: 10, background: 'hsla(42,60%,40%,0.08)' } },
+            h('p', { style: { fontSize: 12, color: 'var(--c-text-dim)', margin: 0, lineHeight: 1.5 } }, `已经连输 ${streak} 局了——要不要让 AI 温和一点？`),
+            h('button', {
+              className: 'btn btn-outline', style: { marginTop: 6, padding: '6px 14px', fontSize: 12, borderRadius: 8 },
+              onClick: () => {
+                sendAction({ type: 'SET_DIFF', difficulty: 'easy' }); // RESTART 续局读 st.difficulty——下一局立即生效
+                try { localStorage.setItem('liar_loss_streak', '0'); } catch (e) {}
+                toast.success('已切换到简单难度——AI 会经常犯错、很少质疑你');
+              }
+            }, '让 AI 温和一点（简单难度）'),
+          );
+        })(),
+        // ── 结算页引导（9）：没接云端大脑的玩家，首局结束后指路向导 ──
+        !isMpClient && st.difficulty !== undefined && !LlmAI.enabled() && (() => {
+          let guideDone = false;
+          try { guideDone = localStorage.getItem('liar_llm_guide_done') === '1'; } catch (e) {}
+          if (guideDone) return null; // 关过向导/已接过 → 不打扰
+          return h('div', { style: { margin: '14px auto 0' } },
+            h('button', {
+              className: 'btn btn-sm btn-outline', style: { fontSize: 12, borderRadius: 8 },
+              onClick: () => {
+                try { localStorage.setItem('liar_open_llm', '1'); } catch (e) {} // 回主菜单后自动展开设置→AI 大脑
+                toast.info('回到主菜单后自动打开云端大脑设置');
+                onBack();
+              }
+            }, '想让 AI 像真人一样"思考"？接入云端大脑 →'),
           );
         })(),
         h('div', { style: { display: 'flex', gap: 12, justifyContent: 'center' } },

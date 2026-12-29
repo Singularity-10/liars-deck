@@ -181,7 +181,17 @@ function MainMenu({ onStart, onMultiplayer, user, onLogout, skipAnim }) {
       return !localStorage.getItem('liars_ftue_seen_v1') || JSON.parse(localStorage.getItem('liars_ftue_seen_v1') || '[]').length === 0;
     } catch (e) { return false; }
   })();
-  const [diff, setDiff] = useState(firstGame ? 'easy' : 'normal');
+  const [diff, setDiff] = useState(function () { try { return localStorage.getItem('liar_diff') || (firstGame ? 'easy' : 'normal'); } catch (e) { return firstGame ? 'easy' : 'normal'; } });
+  useEffect(function () { try { localStorage.setItem('liar_diff', diff); } catch (e) {} }, [diff]); // 难度持久化（连败降档/手动切换共用）
+  // 结算页引导（9）：玩家点"接入云端大脑"回菜单后，自动打开设置并展开 AI 大脑区
+  useEffect(function () {
+    try {
+      if (localStorage.getItem('liar_open_llm') === '1') {
+        localStorage.removeItem('liar_open_llm');
+        setSettings(true); setLlmFold(true);
+      }
+    } catch (e) {}
+  }, []);
   const [playMode, setPlayMode] = useState('cards'); // 单机玩法——cards 经典牌局 | dice 大话骰
   const [setupView, setSetupView] = useState(null); // null=酒馆门户 | 'setup'=游戏配置屏（玩法/难度/模式三段）
   const [mpMode, setMpMode] = useState(false); // 配置屏模式——false=单机 | true=联机
