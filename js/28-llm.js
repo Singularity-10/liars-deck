@@ -13,6 +13,14 @@ const LlmAI = (() => {
   const K_MODEL = 'liar_glm_model';
   const DEFAULT_MODEL = 'glm-4-flash';
   const ENDPOINT = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+  const DEFAULT_PROXY = ''; // CORS 代理 base（部署 workers.dev 后填，如 'https://liars-deck-llm.xxx.workers.dev'）；空=直连
+  // 端点解析：localStorage 覆写 > 内置默认 > 智谱直连（代理用于绕过智谱 OPTIONS 预检缺 CORS 头）
+  function endpointFor() {
+    let proxy = DEFAULT_PROXY;
+    try { proxy = localStorage.getItem('liar_llm_proxy') || DEFAULT_PROXY; } catch (e) {}
+    if (proxy) return proxy.replace(/\/+$/, '') + '/api/paas/v4/chat/completions';
+    return ENDPOINT;
+  }
   const TIMEOUT_MS = 10000;
 
   function getConfig() {
@@ -40,7 +48,7 @@ const LlmAI = (() => {
     // 放宽：思考模型 90s / 普通 30s
     const timer = setTimeout(() => ctrl.abort(), model.indexOf('z1') >= 0 ? 90000 : 30000);
     try {
-      const res = await fetch(ENDPOINT, {
+      const res = await fetch(endpointFor(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
         body: JSON.stringify({
@@ -294,5 +302,5 @@ const LlmAI = (() => {
     return '连接失败：' + msg.slice(0, 60);
   }
 
-  return { enabled: enabled, getConfig: getConfig, setConfig: setConfig, decidePlay: decidePlay, decideChallenge: decideChallenge, testConn: testConn, getLog: getLog, clearLog: clearLog, announce: announce, friendlyError: friendlyError };
+  return { enabled: enabled, getConfig: getConfig, setConfig: setConfig, decidePlay: decidePlay, decideChallenge: decideChallenge, testConn: testConn, getLog: getLog, clearLog: clearLog, announce: announce, friendlyError: friendlyError, endpointFor: endpointFor };
 })();

@@ -44,5 +44,15 @@ console.log('── G2: 配置读写幂等（粘贴即通路径依赖）──')
   assert(LlmAI.getConfig().key === '', '清空 Key 生效');
 }
 
+console.log('── G3: 端点解析（CORS 代理优先）──');
+{
+  delete store['liar_llm_proxy'];
+  assert(/open\.bigmodel\.cn/.test(LlmAI.endpointFor()), '无代理配置 → 智谱直连');
+  store['liar_llm_proxy'] = 'https://test.workers.dev/';
+  assert(LlmAI.endpointFor() === 'https://test.workers.dev/api/paas/v4/chat/completions', '代理 base → 拼接 API 路径（尾斜杠归一）');
+  store['liar_llm_proxy'] = 'https://x.workers.dev';
+  assert(/x\.workers\.dev\/api\/paas\/v4/.test(LlmAI.endpointFor()), '无尾斜杠代理也正确拼接');
+}
+
 console.log(fails === 0 ? `\n✓ ${checks} 项断言全部通过` : `\n✗ ${fails}/${checks} 项失败`);
 process.exit(fails ? 1 : 0);
