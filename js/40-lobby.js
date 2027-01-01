@@ -24,6 +24,10 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
   const [rooms, setRooms] = useState(null); // null=探测中
   const [browsing, setBrowsing] = useState(false);
   const [mpTurnLimit, setMpTurnLimit] = useState(DEFAULT_TURN_LIMIT); // 行动时限（建房时选，随开局下发）
+  const [roomPwd, setRoomPwd] = useState(''); // 房间密码（建房可选；4~6 位数字，空=无密码）
+  const [joinPwd, setJoinPwd] = useState(''); // 加入侧密码输入（可选，有密码房时填）
+  const joinPwdRef = useRef(''); // 握手闭包读最新值（同 myPlayerIdRef 惯例）
+  useEffect(() => { joinPwdRef.current = joinPwd; }, [joinPwd]);
   const mpDifficultyRef = useRef('normal');
   useEffect(() => { mpDifficultyRef.current = mpDifficulty; }, [mpDifficulty]);
   const roomIdRef = useRef('');
@@ -131,6 +135,8 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
   }, []);
 
   const createRoom = useCallback((visibility = 'private') => {
+    const pwd = (roomPwd || '').trim();
+    if (pwd && !/^\d{4,6}$/.test(pwd)) { setErr('房间密码需为 4~6 位数字'); toast.error('密码格式不对'); return; }
     if (user && user.reputation < 30) {
       setErr('信誉分低于30，无法创建房间');
       toast.error('信誉分不足（需≥30）');
@@ -149,7 +155,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
       setRoomId(roomId);
       try {
         const peer = new Peer(`ld-${roomId}-h`, { debug: 0, config: ICE_CONFIG });
-        mpRef.current = { peer, conns: [], destroy: () => peer.destroy() };
+        mpRef.current = { peer, conns: [], pwd, destroy: () => peer.destroy() };
         peer.on('open', () => {
           // 信令断线自动重连：锁屏/切网后房主 peer 失联是"有时无法加入"主因之一
           peer.on('disconnected', () => {
@@ -165,6 +171,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
               capacity: 4,
               inGame: !!mpRef.current?.inGame,
               difficulty: mpDifficultyRef.current,
+              hasPwd: !!pwd, // 密码房：列表显 🔒，点击进加入页输密码而非直连
               // 玩家不进房间也知道还差谁
               readyCount: playersRef.current.filter(p => p.ready).length,
             }), { onReclaim: (rc) => { if (mpRef.current) mpRef.current.slotPeer = rc.peer; } }).then(claimed => {
@@ -187,6 +194,12 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
           });
           conn.on('data', data => {
             if (data?.type === 'join') {
+              // 房间密码校验（v187）：房主设了密码而来者没带对 → 拒绝，房号猜中也进不来
+              if (mpRef.current?.pwd && data.pwd !== mpRef.current.pwd) {
+                try { conn.send({ type: 'join_rejected', reason: '房间密码错误' }); } catch (e) {}
+                try { conn.close(); } catch (e) {}
+                return;
+              }
               const rep = data.reputation ?? 100;
               if (rep < 30) {
                 try { conn.send({ type: 'join_rejected', reason: '信誉分低于30' }); } catch (e) {}
@@ -242,7 +255,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
       } catch (e) { setErr('无法创建房间: ' + e.message); }
     };
     tryCreate(genId());
-  }, [cleanup, name, user]);
+  }, [cleanup, name, user, roomPwd]);
 
   /* 加入主体（可重试）。joinRoom 负责校验，这里负责握手与超时自动重试 */
   const joinRoomInner = (c, isRetry, suffix) => { // suffix：'h'=原房主 / 'h2'=接任房主（v180 房主转移回退）
@@ -264,7 +277,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
           setJoinStage('已连上');
           setJoining(false);
           mpRef.current.conns.push(conn);
-          conn.send({ type: 'join', name, reputation: user?.reputation ?? 100 });
+          conn.send({ type: 'join', name, reputation: user?.reputation ?? 100, pwd: (joinPwdRef.current || '').trim() });
           setRoomId(c);
           setIsHost(false);
           setView('wait');
@@ -477,6 +490,15 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
       placeholder: '输入昵称',
       maxLength: 8
     }),
+    h('input', {
+      className: 'input',
+      style: { maxWidth: 280, textAlign: 'center', letterSpacing: '0.2em', fontFamily: 'monospace' },
+      value: roomPwd,
+      inputMode: 'numeric',
+      onChange: e => setRoomPwd(e.target.value.replace(/\D/g, '')),
+      placeholder: '房间密码（可选，4~6 位数字）',
+      maxLength: 6
+    }),
     h('button', {
       className: 'btn btn-primary btn-lg', style: { width: 280, display: 'flex', flexDirection: 'column', gap: 4, padding: '14px 16px' },
       disabled: !name.trim(),
@@ -527,13 +549,21 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
                 onClick: () => {
                   if (dead) { toast.warning(r.inGame ? '该房间游戏已开始' : '该房间已满员'); return; }
                   setCode(String(r.code));
+                  if (r.hasPwd) { // 密码房：回加入页填密码，别直连吃闭门羹
+                    setJoinPwd('');
+                    setView('join');
+                    toast.info('该房间需要密码，请输入后加入');
+                    return;
+                  }
                   setView('join');
                   joinRoom(String(r.code));
                 }
               },
                 h('div', { style: { fontFamily: 'monospace', fontSize: 18, fontWeight: 'bold', letterSpacing: '0.15em' } }, r.code),
                 h('div', { style: { flex: 1, minWidth: 0 } },
-                  h('div', { style: { fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, (r.hostName || '房主') + ' 的房间'),
+                  h('div', { style: { fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 4 } },
+                    r.hasPwd && h(Icon.Lock, { size: 11, color: 'hsl(40 70% 60%)' }),
+                    (r.hostName || '房主') + ' 的房间'),
                   h('div', { style: { fontSize: 12, color: 'hsl(0 0% 55%)' } },
                     `${r.playerCount ?? 1}/${r.capacity ?? 4} 人` +
                     // 准备进度直接显示在列表里
@@ -573,6 +603,15 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
       placeholder: '输入昵称',
       maxLength: 8
     }),
+    h('input', {
+      className: 'input',
+      style: { maxWidth: 280, textAlign: 'center', letterSpacing: '0.2em', fontFamily: 'monospace' },
+      value: joinPwd,
+      inputMode: 'numeric',
+      onChange: e => setJoinPwd(e.target.value.replace(/\D/g, '')),
+      placeholder: '房间密码（无密码房可留空）',
+      maxLength: 6
+    }),
     err && h('p', { style: { fontSize: 12, color: 'var(--c-danger-deep)' } }, err),
     h('button', {
       className: 'btn btn-primary btn-lg',
@@ -603,6 +642,9 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
         roomVis != null && h('p', { style: { fontSize: 10, marginTop: 2, color: roomVis === 'public' ? 'var(--c-success)' : 'hsl(0 0% 55%)', display: 'inline-flex', alignItems: 'center', gap: 4 } },
           roomVis === 'public' ? h(Icon.Globe, { size: 10 }) : h(Icon.Lock, { size: 10 }),
           roomVis === 'public' ? '公开 · 可被搜索加入' : '私密 · 仅房号加入'),
+        // 密码房徽标：房主自己可见，方便转告密码
+        isHost && !!mpRef.current?.pwd && h('p', { style: { fontSize: 10, marginTop: 2, color: 'hsl(40 70% 60%)', display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 6 } },
+          h(Icon.Lock, { size: 10 }), '密码 ' + mpRef.current.pwd),
       ),
       h('button', {
         className: 'btn btn-ghost',
