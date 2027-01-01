@@ -59,11 +59,15 @@ for f in sorted((root / 'web').iterdir()):
     shutil.copyfile(f, dst)
     copied.append(f.name)
 
-# sitemap 的 lastmod 用今天
+# sitemap 的 lastmod 用今天——模板可写 {DATE} 占位符；同时兜底正则替换写死的
+# 旧日期（2026-11-22 冻结 40 天事故根因：模板从未真正用过占位符，外报 2027-01-01）
 sm = out_dir / 'sitemap.xml'
 if sm.exists():
     today = datetime.date.today().isoformat()
-    sm.write_text(sm.read_text(encoding='utf-8').replace('{DATE}', today), encoding='utf-8')
+    txt, n = re.subn(r'<lastmod>(\{DATE\}|\d{4}-\d{2}-\d{2})</lastmod>',
+                     f'<lastmod>{today}</lastmod>', sm.read_text(encoding='utf-8'))
+    assert n == 2, f'sitemap lastmod 替换异常: {n} 处（应为 2）'
+    sm.write_text(txt, encoding='utf-8')
 
 print(f'built: {out_dir}/')
 for f in ['index.html', 'game.html', 'js/01-analytics.js'] + copied:

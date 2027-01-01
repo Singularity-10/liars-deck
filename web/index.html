@@ -104,6 +104,9 @@
   .ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
   .btn svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
   .card h3 { font-size: 14px; color: var(--bright); margin-bottom: 4px; letter-spacing: .02em; }
+  #faq-box h3 { font-size: 14px; color: var(--bright); margin: 14px 0 4px; letter-spacing: .02em; }
+  #faq-box h3:first-child { margin-top: 0; }
+  #faq-box p { margin: 0; line-height: 1.7; }
   .card p { font-size: 12px; color: var(--dim); line-height: 1.6; }
 
   .flow { max-width: 560px; margin: 0 auto; padding: 12px 20px 10px; }
@@ -148,6 +151,45 @@
 
   <!-- 访问统计与埋点（模块在仓库 js/01-analytics.js，与游戏共用同一份配置） -->
   <script src="../js/01-analytics.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "骗子牌酒馆",
+      "alternateName": ["Liar's Deck", "骗子酒馆网页版", "骗子酒馆在线玩"],
+      "url": "https://singularity-10.github.io/liars-deck/",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Any (Web Browser)",
+      "browserRequirements": "Requires JavaScript",
+      "inLanguage": "zh-CN",
+      "description": "骗子酒馆（Liar's Bar）中文网页版：免下载免安装免注册，浏览器打开即玩。八位 AI 老千可接入大模型看到内心戏，支持公开大厅与好友跨网联机（可选房间密码），人不够 AI 自动补位，含大话骰、角色技能、事件牌、战绩回放。MIT 开源。",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+      "featureList": [
+        "经典牌局与大话骰两种玩法",
+        "八位 AI 老千，可接入大模型看内心戏",
+        "好友跨网联机 + 公开大厅 + 房间密码",
+        "人不够 AI 自动补位",
+        "八位角色技能与 18 张事件牌",
+        "战绩统计与对局回放",
+        "手机竖屏适配，单文件打开即玩"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "骗子牌酒馆网页版要下载吗？", "acceptedAnswer": { "@type": "Answer", "text": "不用。整个游戏就是一个网页文件，浏览器打开即玩，免下载、免安装、免注册，手机竖屏完整适配。" } },
+        { "@type": "Question", "name": "可以和朋友联机吗？手机和电脑能一起玩吗？", "acceptedAnswer": { "@type": "Answer", "text": "可以。创建房间后把 6 位房号发给朋友即可加入；浏览器之间直连跨网联机，手机、平板、电脑都能同桌。公开大厅里也有正在等待的牌桌。不想被陌生人打扰，可以设置 4~6 位房间密码。" } },
+        { "@type": "Question", "name": "人不够能玩吗？", "acceptedAnswer": { "@type": "Answer", "text": "能。一个真人和好友进来就能开局，空位由 AI 酒客自动补齐；也可以纯单人挑战八位 AI。" } },
+        { "@type": "Question", "name": "AI 对手会撒谎吗？", "acceptedAnswer": { "@type": "Answer", "text": "会。八位 AI 各有脾气，激进者虚张声势、保守者步步为营；接入大模型（可选）后还能看到它们的内心戏。" } },
+        { "@type": "Question", "name": "玩一局要多久？收费吗？", "acceptedAnswer": { "@type": "Answer", "text": "免费。快速节奏一局几分钟，赶时间选「快速」，想沉浸开「沉浸」。" } },
+        { "@type": "Question", "name": "和 Steam 正版《Liar's Bar》什么关系？", "acceptedAnswer": { "@type": "Answer", "text": "非官方。本作是 Liar's Bar 扑克玩法的中文网页版同人复刻与原创扩展，MIT 开源，非商用。" } }
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <div class="glow"></div>
@@ -223,6 +265,18 @@
         <button class="btn btn-primary" type="button" id="sv-copy">复制结果</button>
       </div>
       <div class="sv-preview" id="sv-prev" tabindex="0"></div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2 style="text-align:center">常见问题</h2>
+    <div class="panel" id="faq-box" style="max-width:640px; margin:16px auto 0; padding:18px 20px; text-align:left;">
+      <h3>骗子牌酒馆网页版要下载吗？</h3><p>不用。整个游戏就是一个网页文件，浏览器打开即玩，免下载、免安装、免注册，手机竖屏完整适配。</p>
+      <h3>可以和朋友联机吗？手机和电脑能一起玩吗？</h3><p>可以。创建房间后把 6 位房号发给朋友即可加入；浏览器之间直连跨网联机，手机、平板、电脑都能同桌。公开大厅里也有正在等待的牌桌，刷新就能加入。不想被陌生人打扰，可以设置 4~6 位房间密码。</p>
+      <h3>人不够能玩吗？</h3><p>能。一个真人和好友进来就能开局，空位由 AI 酒客自动补齐；也可以纯单人挑战八位 AI。</p>
+      <h3>AI 对手会撒谎吗？</h3><p>会。八位 AI 各有脾气，激进者虚张声势、保守者步步为营；接入大模型（可选，需要自己的密钥）后还能看到它们的"内心戏"。</p>
+      <h3>玩一局要多久？收费吗？</h3><p>免费。快速节奏一局几分钟，赶时间选「快速」，想沉浸开「沉浸」。</p>
+      <h3>和 Steam 正版《Liar's Bar》什么关系？</h3><p>非官方。本作是 Liar's Bar 扑克玩法的中文网页版同人复刻与原创扩展（大话骰、角色技能、事件牌、公共大厅等），MIT 开源，非商用。</p>
     </div>
   </section>
 
