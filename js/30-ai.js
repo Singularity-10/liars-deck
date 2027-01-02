@@ -297,26 +297,38 @@ function aiReactToEmote(emoteId, ctx = {}) {
 
 /**
  * AI 骰子叫点：基于自家骰点统计 + 全场期望，人格加成虚叫倾向
+ * v189：万能 1 期望修正（叫 1 只数真 1，期望减半）；可选 bidLog 记牌修正
  * @param {number[]} dice 自家骰点数组
  * @param {{count:number,face:number,pid:number}|null} lastBid 当前叫点（null=任意起叫）
  * @param {number} aliveCount 存活人数（全场骰总数 = aliveCount*5）
  * @param {string} personality
  * @param {Object|null} cfg 自定义配置
+ * @param {Array<{pid:number,count:number,face:number}>|null} bidLog 记牌：本轮叫点历史（AI 看得见的公共信息）
  * @returns {{count:number, face:number}} 合法叫点
   */
-function aiDiceBid(dice, lastBid, aliveCount, personality, cfg) {
+function aiDiceBid(dice, lastBid, aliveCount, personality, cfg, bidLog) {
   const totalDice = aliveCount * 5;
   const cnt = {}; DICE_FACES.forEach(f => cnt[f] = 0);
   dice.forEach(d => cnt[d]++);
-  // 自家最多的点数（并列随机取一），作为首选叫点
+  // v189 记牌：历史叫点对某点数的累计叫量上浮该点的期望（别人敢叫=有底气的信号）
+  const memo = {}; // memo[face] = 期望修正量
+  if (bidLog && bidLog.length) bidLog.forEach(b => { if (b.face) memo[b.face] = (memo[b.face] || 0) + 0.25 * b.count / (1 + (bidLog.length - bidLog.filter(x => x.face === b.face).length) * 2); });
+  const expectOf = (f) => {
+    // 万能 1：叫 1 只数真 1（期望 /2），叫 2-6 吃万能加成（期望 ×7/6）
+    const base = (totalDice - dice.length) / 6;
+    if (f === 1) return base / 2 + (memo[1] || 0);
+    return base * 7 / 6 + (memo[f] || 0);
+  };
+  // 自家最多的点数（万能加成折算，并列随机取一），作为首选叫点
   let best = 1, bestN = -1;
   const shuffled = DICE_FACES.slice().sort(() => Math.random() - 0.5);
-  shuffled.forEach(f => { if (cnt[f] > bestN) { bestN = cnt[f]; best = f; } });
-  // 期望：其余骰子中出现该点数的期望 ≈ (totalDice - 自家) / 6
-  const expect = (totalDice - dice.length) / 6;
+  shuffled.forEach(f => {
+    const eff = cnt[f] + expectOf(f);
+    if (eff > bestN) { bestN = eff; best = f; }
+  });
   // 起叫：贴着期望选一个有依据的量（自家数 + 期望，四舍五入且至少 1）
   if (!lastBid) {
-    let count = Math.max(1, Math.round(bestN + expect * 0.9));
+    let count = Math.max(1, Math.round(cnt[best] + expectOf(best) * 0.9));
     if (count > totalDice) count = totalDice;
     return { count, face: best };
   }
@@ -343,15 +355,26 @@ function aiDiceBid(dice, lastBid, aliveCount, personality, cfg) {
 
 /**
  * AI 骰子叫开判断：lastBid.count vs 自家存货 + 剩余期望，带难度噪声与人格偏好
+ * v189：万能 1 修正（叫 1 只数真 1；叫 2-6 吃万能）+ bidLog 记牌修正
  * @returns {boolean} true = 叫开
   */
-function aiDiceCallOpen(dice, lastBid, aliveCount, personality, cfg, noise = 0, diff = 'normal') {
+function aiDiceCallOpen(dice, lastBid, aliveCount, personality, cfg, noise = 0, diff = 'normal', bidLog) {
   if (!lastBid) return false;
   const totalDice = aliveCount * 5;
-  const have = dice.filter(d => d === lastBid.face).length;
-  const expect = (totalDice - dice.length) / 6;
+  // v189 万能 1：验点视角下自家存货折算（真 f + 万能 1；f=1 只数真 1）
+  const trueF = dice.filter(d => d === lastBid.face).length;
+  const have = lastBid.face === 1 ? trueF : trueF + dice.filter(d => d === 1).length;
+  const expect = lastBid.face === 1 ? (totalDice - dice.length) / 6 / 2 : (totalDice - dice.length) / 6 * 7 / 6;
+  // v189 记牌：历史叫点里该点数累计叫量越多 → 达成信心上浮（虚吹信号=反而压低）
+  let memo = 0;
+  if (bidLog && bidLog.length) {
+    const same = bidLog.filter(b => b.face === lastBid.face);
+    const other = bidLog.length - same.length;
+    // 同点反复被叫 → 支撑（每次 +0.2）；被叫后中途换点多次 → 疑似虚吹（-0.3）
+    memo = same.length * 0.2 - Math.max(0, other - same.length) * 0.15;
+  }
   // 保守估计：达成概率 ≈ 存货 + 剩余期望（均值近似）
-  const est = have + expect;
+  const est = have + expect + memo;
   let threshold = lastBid.count - 0.5; // est 低于叫点 -0.5 视为怀疑
   // 人格：berserker 爱叫开（阈值抬高），conservative 忍（阈值压低）
   if (personality === 'berserker') threshold += 1.0;

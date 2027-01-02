@@ -54,13 +54,13 @@ assert(s4 === sBid, '非法加码叫点被拒');
 
 // 3. 开盅判定：达成 → 叫开者输；未达成 → 叫点者输
 // 全场「3 个 4」实际只有 2 个（玩家 2 个 4 + AI 0 个）→ 未达成 → 叫点者(0) 输
-st = mkState([4, 4, 2, 2, 6], [3, 3, 5, 1, 2]);
+st = mkState([4, 4, 2, 2, 6], [3, 3, 5, 2, 6]); // v189：AI 骰去 1（万能会计入计数）
 st = diceReducer(st, { type: 'DICE_BID', pid: 0, count: 3, face: 4 });
 st = diceReducer(st, { type: 'DICE_CALL', pid: 1 }); // AI 叫开
 assert(st.phase === 'reveal' && st.callResult, '叫开进入 reveal 演出');
 assert(st.callResult.loserPid === 0 && st.callResult.total === 2, '未达成 → 叫点者(0) 判负（total=2）');
 // 全场 4 有 4 个 ≥ 叫点 3 → 叫开者(1) 输
-st = mkState([4, 4, 2, 2, 6], [4, 4, 5, 1, 2]);
+st = mkState([4, 4, 2, 2, 6], [4, 4, 5, 2, 6]); // v189：AI 骰去 1
 st = diceReducer(st, { type: 'DICE_BID', pid: 0, count: 3, face: 4 });
 st = diceReducer(st, { type: 'DICE_CALL', pid: 1 });
 assert(st.callResult.loserPid === 1 && st.callResult.total === 4, '达成 → 叫开者(1) 判负');
@@ -76,7 +76,7 @@ assert(st.phase === 'won' && st.winner && st.winner.id === 0, '仅剩一人 → 
 // 5. 幸存路径：rouletteHit stub 恒 false（注入第二个实例）
 const apiSafe = new Function('__testHit', hitStub + '\n' + codeDice + '\nreturn { newDiceState, diceReducer, diceNextAlive };')(() => false);
 st = apiSafe.newDiceState({ difficulty: 'normal', players: [{ name: '你', isAI: false }, { name: '狗哥', isAI: true, personality: 'aggressive' }] });
-st.players[0].dice = [4, 4, 2, 2, 6]; st.players[1].dice = [3, 3, 5, 1, 2];
+st.players[0].dice = [4, 4, 2, 2, 6]; st.players[1].dice = [3, 3, 5, 2, 6]; // v189：去 1
 st = apiSafe.diceReducer(st, { type: 'DICE_BID', pid: 0, count: 3, face: 4 });
 st = apiSafe.diceReducer(st, { type: 'DICE_CALL', pid: 1 });
 st = apiSafe.diceReducer(st, { type: 'DICE_REVEAL_DONE' });
@@ -86,8 +86,9 @@ assert(st.players.every(p => p.alive && p.dice.length === DICE_PER_HAND), '全�
 assert(st.curPlayer === 1, '受罚者下家起叫');
 
 // 6. diceNextAlive / diceCountFace
-st = mkState([4, 4, 2, 2, 6], [4, 4, 5, 1, 2]);
+st = mkState([4, 4, 2, 2, 6], [4, 4, 5, 2, 6]); // v189：无 1 基线
 assert(diceCountFace(st, 4) === 4, '全场验点计数（4 个 4）');
+assert(diceCountFace(mkState([4, 4, 2, 2, 6], [4, 4, 5, 1, 2]), 4) === 5, 'v189 万能 1：AI 的 1 会计入 → 5 个 4');
 st.players[1].alive = false;
 assert(diceCountFace(st, 4) === 2, '死者骰不计入验点');
 assert(diceNextAlive(st, 1) === 0, '下一位活人跳过死者');

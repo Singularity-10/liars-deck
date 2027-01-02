@@ -314,16 +314,18 @@ function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenal
       h('div', { className: 'panel animate-slide-up', style: { textAlign: 'center', padding: '24px 28px', maxWidth: 420 } },
         h('h2', { style: { fontFamily: 'var(--font-title)', fontSize: 18, marginBottom: 4 } }, '开盅验点'),
         h('p', { style: { fontSize: 12, color: 'var(--c-text-dim)', marginBottom: 14 } },
-          '叫点「' + cr.needed + ' 个 ' + cr.face + '」 · 全场实际 ' + cr.total + ' 个'),
+          '叫点「' + cr.needed + ' 个 ' + cr.face + '」 · 全场实际 ' + cr.total + ' 个（1 为万能' + (cr.face === 1 ? '，叫 1 只数真 1' : '') + '）'),
         h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 } },
           dst.players.map(p => p.alive && h('div', { key: p.id, style: { display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', flexWrap: 'wrap' } },
             h('span', { style: { fontSize: 12, color: p.id === cr.loserPid ? 'var(--c-danger)' : 'var(--c-text-dim)', width: 64, textAlign: 'right' } }, p.name),
             (p.id === myPid ? me.dice : p.dice || []).map((v, i) => h(DiceFace, { key: i, v: v, size: 30 })),
-            p.id !== myPid && h('span', { style: { fontSize: 12, color: 'var(--c-text-faint)', width: 70, textAlign: 'left' } }, '（' + (p.dice || []).filter(d => d === cr.face).length + ' 个 ' + cr.face + '）'),
+            p.id !== myPid && h('span', { style: { fontSize: 12, color: 'var(--c-text-faint)', width: 88, textAlign: 'left' } }, '（' + (p.dice || []).filter(d => d === cr.face || (cr.face !== 1 && d === 1)).length + ' 个 ' + cr.face + (cr.face !== 1 && (p.dice || []).some(d => d === 1) ? '，含万能 1' : '') + '）'),
           )),
         ),
         h('div', { style: { fontSize: 14, fontWeight: 'bold', color: 'var(--c-danger)', marginBottom: 14 } },
-          loser ? (loser.name + (loser.isAI ? '' : '（你）') + ' 判定失败，上桌受罚') : '判定失败'),
+          cr.exact
+            ? '恰好命中！' + (loser ? loser.name + (loser.isAI ? '' : '（你）') + ' 叫开反而受罚' : '') // v189 精准开盅
+            : loser ? (loser.name + (loser.isAI ? '' : '（你）') + ' 判定失败，上桌受罚') : '判定失败'),
         h('button', { className: 'btn btn-primary', style: { width: '100%' }, onClick: () => dispatch({ type: 'DICE_REVEAL_DONE' }) }, '认命 · 转轮盘'),
       ),
     );
@@ -335,7 +337,7 @@ function DiceTable({ dst, dispatch, onQuit, onRouletteDone, myPid = 0, skipPenal
     diceFtue && dst.phase === 'bid' && h('div', { className: 'panel animate-slide-up', style: { margin: '0 0 10px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10 } },
       h('span', { style: { display: 'inline-flex', color: 'var(--c-accent)', flexShrink: 0 } }, h(Icon.Dices, { size: 20 })),
       h('div', { style: { flex: 1, fontSize: 12, color: 'var(--c-text-dim)', lineHeight: 1.5 } },
-        h('b', { style: { color: 'var(--c-text-bright)' } }, '大话骰'), '：每人 5 骰偷看，轮番叫「N 个 X」，只能加码或叫开。开盅验点，输家上命运转盘——敢吹就吹到底。'),
+        h('b', { style: { color: 'var(--c-text-bright)' } }, '大话骰'), '：每人 5 骰偷看，轮番叫「N 个 X」，只能加码或叫开。1 是万能骰（叫 1 除外）；开盅验点——恰好等于叫点数时叫开者反而输，输家上命运转盘。'),
       h('button', { className: 'btn btn-ghost', style: { padding: '4px 10px', flexShrink: 0 }, onClick: dismissDiceFtue }, '知道了'),
     ),
     // 顶部状态
@@ -1966,12 +1968,12 @@ function Game() {
     const t = setTimeout(() => {
       const s = dstRef.current;
       if (!s || s.phase !== 'bid') return;
-      // 叫开判断：当前叫点可疑时按人格/难度概率掀桌
-      if (s.lastBid && aiDiceCallOpen(ai.dice, s.lastBid, aliveCount, ai.personality, ai.customConfig, noise, s.difficulty)) {
+      // 叫开判断：当前叫点可疑时按人格/难度概率掀桌（v189：传 bidLog 记牌）
+      if (s.lastBid && aiDiceCallOpen(ai.dice, s.lastBid, aliveCount, ai.personality, ai.customConfig, noise, s.difficulty, s.bidLog || null)) {
         diceDispatch({ type: 'DICE_CALL', pid: s.curPlayer });
         return;
       }
-      const bid = aiDiceBid(ai.dice, s.lastBid, aliveCount, ai.personality, ai.customConfig);
+      const bid = aiDiceBid(ai.dice, s.lastBid, aliveCount, ai.personality, ai.customConfig, s.bidLog || null);
       diceDispatch({ type: 'DICE_BID', pid: ai.id, count: bid.count, face: bid.face });
     }, aiDelay(600 + Math.random() * 600));
     return () => clearTimeout(t);

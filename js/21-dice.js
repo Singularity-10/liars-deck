@@ -3,7 +3,9 @@
  * 职责：大话骰（骰子模式）独立规则与状态机
  * 规则：每人 5 骰偷看；轮番叫「N 个 X」；下家须加码（数量+ 或 同量点数+）或叫开
  * 开盅全场验点——达成则叫开者输，未达成则叫点者输；输者上命运转盘，死则出局
- * 范围：单机+联机；1 点不设万能（标准 Liar's Dice）
+ * v189 规则扩展：①万能 1 点——1 可当任意点数计数（叫 1 除外，叫 1 只数真 1）
+ * ②精准开盅——开盅时全场点数恰好等于叫点数 → 叫开者反而输（押"正好"也是武器）
+ * 范围：单机+联机
  * 依赖：无前置（rouletteHit 由 20-engine.js 全局提供，UI 层调用）
  * 对外暴露：newDiceState, diceReducer, diceLegalBid, diceCanCall, diceCountFace, DICE_FACES
   */
@@ -89,10 +91,12 @@ function diceCanCall(st) {
   return !!st.lastBid;
 }
 
-/** 全场验点：X 点总数（无万能） */
+/**
+ * 全场验点（v189 万能 1）：X 点总数 = 真 X + 万能 1（叫 X=1 时只数真 1）
+ */
 function diceCountFace(st, face) {
   let n = 0;
-  st.players.forEach(p => { if (p.alive) p.dice.forEach(d => { if (d === face) n++; }); });
+  st.players.forEach(p => { if (p.alive) p.dice.forEach(d => { if (d === face || (face !== 1 && d === 1)) n++; }); });
   return n;
 }
 
@@ -141,8 +145,10 @@ function diceReducer(st, act) {
       if (!diceCanCall(st)) return st;
       const lb = st.lastBid;
       const total = diceCountFace(st, lb.face);
-      const win = total >= lb.count; // true = 叫点成立 → 叫开者输
-      const loserPid = win ? act.pid : lb.pid;
+      // v189 精准开盅：总数恰好等于叫点数 → 叫开者反而输（押"正好"失败）
+      const exact = total === lb.count;
+      const win = !exact && total >= lb.count; // true = 叫点成立 → 叫开者输
+      const loserPid = (win || exact) ? act.pid : lb.pid; // v189：精准时叫开者反而输
       return {
         ...st,
         phase: 'reveal',
@@ -154,6 +160,7 @@ function diceReducer(st, act) {
           needed: lb.count,
           face: lb.face,
           win,
+          exact, // v189：恰好命中（叫开者输）
         },
       };
     }
