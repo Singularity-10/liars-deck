@@ -27,6 +27,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
   const [roomPwd, setRoomPwd] = useState(''); // 房间密码（建房可选；4~6 位数字，空=无密码）
   const [joinPwd, setJoinPwd] = useState(''); // 加入侧密码输入（可选，有密码房时填）
   const joinPwdRef = useRef(''); // 握手闭包读最新值（同 myPlayerIdRef 惯例）
+  const spectateRef = useRef(false); // 观战加入标记（v188）：join 握手时随消息带给 host
   useEffect(() => { joinPwdRef.current = joinPwd; }, [joinPwd]);
   const mpDifficultyRef = useRef('normal');
   useEffect(() => { mpDifficultyRef.current = mpDifficulty; }, [mpDifficulty]);
@@ -207,6 +208,12 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
                 return;
               }
               if (mpRef.current?.inGame) {
+                // 观战加入（v188）：游戏已开始时带 spectate 标记 → 交给对局层接管，看牌不出牌
+                if (data.spectate) {
+                  if (mpRef.current.onSpectator) { mpRef.current.onSpectator(conn); }
+                  else { try { conn.send({ type: 'join_rejected', reason: '该对局不支持观战' }); } catch (e) {} try { conn.close(); } catch (e) {} }
+                  return;
+                }
                 try { conn.send({ type: 'join_rejected', reason: '游戏已开始' }); } catch (e) {}
                 try { conn.close(); } catch (e) {}
                 return;
@@ -228,6 +235,10 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
           });
           conn.on('error', (e) => toast.error('连接异常: ' + e.message));
           conn.on('close', () => {
+            if (conn.spectator) { // 观战者离开：只清观众列表，不碰玩家逻辑
+              if (mpRef.current?.spectators) mpRef.current.spectators = mpRef.current.spectators.filter(sc => sc !== conn);
+              return;
+            }
             if (mpRef.current?.inGame) return;
             const leftId = conn.playerId;
             if (mpRef.current) mpRef.current.conns = mpRef.current.conns.filter(ec => ec !== conn);
@@ -277,7 +288,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
           setJoinStage('已连上');
           setJoining(false);
           mpRef.current.conns.push(conn);
-          conn.send({ type: 'join', name, reputation: user?.reputation ?? 100, pwd: (joinPwdRef.current || '').trim() });
+          conn.send({ type: 'join', name, reputation: user?.reputation ?? 100, pwd: (joinPwdRef.current || '').trim(), spectate: spectateRef.current || undefined });
           setRoomId(c);
           setIsHost(false);
           setView('wait');
@@ -309,7 +320,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
           } else if (data?.type === 'game_start') {
             let myId = myPlayerIdRef.current;
             const srcPlayers = data.players || players;
-            if (myId === null) {
+            if (myId === null && !data.spectate) { // 观战者不认领座位（v188）：无 isLocal 玩家，全程只看
               const me = srcPlayers.find(p => !p.isHost && !p.isAI);
               if (me) {
                 myId = me.id;
@@ -321,6 +332,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
               ...p,
               isLocal: p.id === myId
             }));
+            if (data.spectate && mpRef.current) mpRef.current.spectator = true; // 观战身份带入对局层（50-game 判定与 UI 徽章）
             // v180 修复：conn.on('data') 闭包捕获的是加入时那次渲染，roomId state 当时还是空串
             // → 一律读 roomIdRef.current（useEffect 已同步最新值），client 端对局内房号常显也依赖此修复
             const ridNow = roomIdRef.current || roomId;
@@ -335,7 +347,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
         });
         conn.on('close', () => {
           setJoining(false); setJoinStage('');
-          if (mpRef.current?.inGame) return;
+          if (mpRef.current?.inGame && !mpRef.current?.spectator) return; // 观战者断线也要回大厅（不然困在观战屏）
           setErr('与房主的连接已断开');
           setView('menu');
           setPlayers([]);
@@ -374,7 +386,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
     } catch (e) { setErr('无法加入: ' + e.message);
       setJoining(false); setJoinStage(''); }
   };
-  const joinRoom = useCallback((codeArg) => {
+  const joinRoom = useCallback((codeArg, spectate) => {
     const c = (typeof codeArg === 'string' ? codeArg : code).trim().toUpperCase();
     if (!c) { setErr('请输入房间号'); return; }
     if (!name.trim()) { setErr('请输入昵称'); setView('join'); return; }
@@ -383,6 +395,7 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
       toast.error('信誉分不足（需≥30）');
       return;
     }
+    spectateRef.current = !!spectate;
     setJoining(true);
     setErr('');
     setRoomVis(null); // 客户端不显示可见性徽标（可见性是房主侧状态）
@@ -619,6 +632,8 @@ function Lobby({ onStart, onMultiStart, onBack, user, onLogout, entryMode }) { /
       onClick: joinRoom,
       style: { width: 280 }
     }, joining ? h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, h(Icon.Loader2, { size: 15 }), (joinStage || '连接中') + '...') : (!code.trim() ? '请输入房间号' : (!name.trim() ? '请输入昵称' : '加入房间'))),
+    // 观战入口（v188）：满员/已开局也能看牌局不出牌
+    h('button', { className: 'btn btn-outline', disabled: joining || !code.trim(), style: { width: 280 }, onClick: () => joinRoom(undefined, true) }, h(Icon.Eye, { size: 15 }), '以观战身份进入（不出牌）'),
     h('button', { className: 'btn btn-ghost', onClick: () => { setErr(''); setView('browse'); } }, h(Icon.Search, { size: 15 }), '浏览公开房间'),
     h('button', { className: 'btn btn-ghost', onClick: () => { setView('menu');
         setErr(''); } }, h(Icon.ArrowLeft, { size: 16 }), '返回'),

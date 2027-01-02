@@ -891,6 +891,24 @@ function Game() {
         };
         conn.on('data', onReconnectData);
       };
+      // 观战者接管（v188）：发 spectate 版 game_start（无座位认领）+ 全量公开态；骰局暂不支持
+      mp.onSpectator = (conn) => {
+        conn.spectator = true;
+        if (!mp.spectators) mp.spectators = [];
+        mp.spectators = mp.spectators.filter(sc => sc !== conn && sc.open);
+        mp.spectators.push(conn);
+        if (gameKindRef.current === 'dice') {
+          try { conn.send({ type: 'join_rejected', reason: '骰局暂不支持观战' }); } catch (e) {}
+          try { conn.close(); } catch (e) {}
+          return;
+        }
+        const s = stRef.current;
+        try {
+          conn.send({ type: 'game_start', spectate: true, players: s.players.map(p => ({ id: p.id, name: p.name, isHost: p.id === localPlayerIdRef.current, isAI: !!p.isAI, ready: true })), playMode: 'cards', turnLimit: turnLimitRef.current });
+          conn.send({ type: 'state_sync', state: toPublicState(s, -1) }); // 观战视角：不匹配任何座位 → 全员手牌剥离
+        } catch (e) {}
+        toast.info('一位观众进入了直播间');
+      };
     }
     if (host && mp && mp.conns) {
       const clientPlayerIds = pls
@@ -955,6 +973,11 @@ function Game() {
         const clientPlayerIdx = c.playerId ?? (ci + 1);
         const safe = toPublicState(s, clientPlayerIdx);
         try { c.send({ type: 'state_sync', state: safe }); } catch (e) {}
+      });
+      // 观众同步（v188）：全量公开态（不匹配任何座位 → 无手牌）
+      if (mp.spectators) mp.spectators.forEach(sc => {
+        if (!sc.open) return;
+        try { sc.send({ type: 'state_sync', state: toPublicState(s, -1) }); } catch (e) {}
       });
     };
     if (now - broadcastThrottleRef.current.last >= THROTTLE_MS) {
@@ -1990,10 +2013,11 @@ function Game() {
   }, [mode, isHost]);
 
   const quitGame = useCallback(() => {
+    const isSpectator = mode === 'multiplayer' && mpRef.current?.spectator; // 观战者退出：不扣信誉分、不当玩家离席（v188）
     setGameKind('cards'); diceDispatch({ type: 'DICE_RESET' }); // 骰子局一并清理
     reconCleanup(); // 退出同时清断线离席计时器与重连残留
     const s = stRef.current;
-    if (mode === 'multiplayer' && currentUser) {
+    if (mode === 'multiplayer' && currentUser && !isSpectator) {
       const penalty = calcQuitPenalty(s);
       if (penalty > 0) {
         const newRep = updateReputation(currentUser.name, -penalty);
@@ -2146,6 +2170,10 @@ function Game() {
     // ── 骰子模式对局屏（平行状态机 dst 驱动，单机限定） ──
     screen === 'playing' && gameKind === 'dice' && dst && h(DiceTable, { dst, dispatch: sendDiceAction, turnLimit, onQuit: quitGame, onRouletteDone: onDiceRouletteDone, myPid: (mode === 'multiplayer' && !isHost && localPlayerIdRef.current != null) ? localPlayerIdRef.current : 0, skipPenalty: skipPenaltyRef.current }),
     screen === 'playing' && active && h('div', { key: 'screen-playing', style: { animation: 'fade-in 0.35s ease' } }, // 对局屏切入淡入（Fragment→div 包裹；纯 opacity 不影响 fixed 子元素与布局）
+      // 观战徽章（v188）：联机中且自己不在任何座位 → 看牌局不出牌
+      mode === 'multiplayer' && mpRef.current?.spectator && !st.players.some(p => p.isLocal) && h('div', {
+        style: { position: 'fixed', top: 8, left: 10, zIndex: 30, fontSize: 11, fontWeight: 600, color: 'hsl(190 70% 70%)', background: 'rgba(0,0,0,0.3)', padding: '2px 10px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 4, pointerEvents: 'none', userSelect: 'none' } },
+        h(Icon.Eye, { size: 11 }), '观战中 · 看牌局不出牌'),
       mode === 'multiplayer' && roomIdRef.current && h('div', {
         title: '点击复制房号', onClick: () => { try { navigator.clipboard.writeText(roomIdRef.current); toast.info('房号已复制'); } catch (e) {} },
         style: { position: 'fixed', top: 8, right: 10, zIndex: 30, fontSize: 11, color: 'var(--c-text-faint)', background: 'rgba(0,0,0,0.25)', padding: '2px 10px', borderRadius: 10, pointerEvents: 'auto', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, userSelect: 'none' } },
